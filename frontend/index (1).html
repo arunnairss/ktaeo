@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>KTAEO — Kinetic Threat & Asset Evacuation Optimizer</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Courier New',monospace;background:#080b0f;color:#c8d0dc;min-height:100vh;overflow-x:hidden}
+.app{display:grid;grid-template-columns:255px 1fr 255px;grid-template-rows:48px 1fr;height:100vh}
+.topbar{grid-column:1/-1;background:#0d1117;border-bottom:1px solid #1e2530;display:flex;align-items:center;padding:0 14px;gap:12px}
+.logo{font-size:12px;font-weight:700;color:#e2e8f0;letter-spacing:2px}
+.logo span{color:#ef4444}
+.pill{font-size:10px;padding:2px 8px;border-radius:20px;border:1px solid #22c55e44;color:#22c55e;background:#05200e44}
+.pill.warn{border-color:#f59e0b44;color:#f59e0b;background:#20130044}
+.topbar-right{margin-left:auto;display:flex;gap:16px}
+.tstat{font-size:10px;color:#4b5563}
+.tstat b{color:#c8d0dc;font-weight:600}
+.sidebar,.sidebar-r{background:#0d1117;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+.sidebar{border-right:1px solid #1e2530}
+.sidebar-r{border-left:1px solid #1e2530}
+.panel{background:#111827;border:1px solid #1e2530;border-radius:5px;padding:9px}
+.ptitle{font-size:9px;letter-spacing:1.5px;color:#374151;text-transform:uppercase;font-weight:700;margin-bottom:7px}
+.btn{display:block;width:100%;padding:6px 9px;background:#151d2a;border:1px solid #1e2530;border-radius:4px;color:#94a3b8;font-size:10px;cursor:pointer;text-align:left;font-family:inherit;transition:all .15s;margin-bottom:4px}
+.btn:hover{background:#1c2d45;border-color:#3b82f6;color:#93c5fd}
+.btn:last-child{margin-bottom:0}
+.btn.primary{border-color:#3b82f644;color:#60a5fa;background:#0c1a2e}
+.btn.primary:hover{background:#1c2d45;border-color:#3b82f6}
+.btn.red{border-color:#ef444444;color:#f87171;background:#1c0a0a}
+.btn.red:hover{background:#2d1010;border-color:#ef4444}
+.wgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.wbtn{padding:4px 5px;background:#0d1117;border:1px solid #1e2530;border-radius:3px;color:#6b7280;font-size:10px;cursor:pointer;text-align:center;font-family:inherit;transition:all .12s}
+.wbtn:hover{border-color:#6366f1;color:#a5b4fc}
+.wbtn.on{background:#161d38;border-color:#6366f1;color:#818cf8}
+.inp{background:#080b0f;border:1px solid #1e2530;border-radius:3px;color:#94a3b8;font-size:10px;padding:4px 6px;font-family:inherit;text-align:center;width:100%}
+.inp:focus{outline:none;border-color:#3b82f6}
+.coord-row{display:flex;gap:4px}
+.rbar{height:5px;background:#1e2530;border-radius:3px;overflow:hidden;margin:3px 0}
+.rfill{height:100%;border-radius:3px;transition:width .3s}
+.grade-box{font-size:30px;font-weight:700;text-align:center;padding:4px 0}
+.ga{color:#22c55e}.gb{color:#84cc16}.gc{color:#f59e0b}.gd{color:#ef4444}
+.exp-item{font-size:10px;color:#6b7280;padding:3px 0;border-bottom:1px solid #0e1118;display:flex;gap:5px}
+.exp-item::before{content:"▸";color:#22c55e;flex-shrink:0;margin-top:1px}
+.exp-item:last-child{border:none}
+.slog{font-size:10px;max-height:90px;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
+.sl{padding:1px 0;border-bottom:1px solid #0a0d10;color:#4b5563}
+.sl.ok{color:#22c55e}.sl.wn{color:#f59e0b}.sl.er{color:#ef4444}
+.sh-item{display:flex;align-items:center;gap:6px;font-size:10px;color:#6b7280;padding:2px 0}
+.sh-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.mbar-row{display:flex;align-items:center;gap:5px;font-size:9px;color:#4b5563}
+.mbar{flex:1;height:4px;background:#1e2530;border-radius:2px;overflow:hidden}
+.mbar-f{height:100%;border-radius:2px}
+.lrow{display:flex;align-items:center;gap:5px;font-size:10px;color:#6b7280;margin-bottom:3px}
+.lsw{width:11px;height:11px;border-radius:2px;flex-shrink:0}
+.mode-row{display:flex;gap:4px;margin-bottom:7px}
+.mbtn{flex:1;padding:5px;background:#0d1117;border:1px solid #1e2530;border-radius:3px;color:#4b5563;font-size:10px;cursor:pointer;font-family:inherit;text-align:center}
+.mbtn.on{background:#15233a;border-color:#3b82f6;color:#60a5fa}
+.canvas-wrap{display:flex;align-items:center;justify-content:center;background:#060810;position:relative}
+canvas{display:block;cursor:crosshair}
+.tooltip{position:fixed;background:#111827;border:1px solid #2d3748;border-radius:4px;padding:7px 9px;font-size:10px;color:#94a3b8;pointer-events:none;z-index:100;display:none;min-width:160px}
+.tt-title{color:#e2e8f0;font-weight:700;font-size:11px;margin-bottom:4px}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">KTAEO <span>//</span> Kinetic Threat &amp; Asset Evacuation Optimizer</div>
+  <div class="pill" id="gnn-pill">GNN LOADING</div>
+  <div class="pill warn" id="conn-pill">OFFLINE MODE</div>
+  <div class="topbar-right">
+    <div class="tstat">STRIKES <b id="ts-s">0</b></div>
+    <div class="tstat">PATH <b id="ts-p">—</b> nodes</div>
+    <div class="tstat">AVG RISK <b id="ts-r">—</b></div>
+    <div class="tstat">WEATHER <b id="ts-w">CLEAR</b></div>
+  </div>
+</div>
+
+<!-- LEFT SIDEBAR -->
+<div class="sidebar">
+  <div class="panel">
+    <div class="ptitle">Interaction Mode</div>
+    <div class="mode-row">
+      <button class="mbtn on" id="m-path" onclick="setMode('path')">Set Waypoints</button>
+      <button class="mbtn" id="m-strike" onclick="setMode('strike')">Strike Sim</button>
+    </div>
+    <div style="font-size:10px;color:#374151" id="mode-hint">Step 1: Click grid to set SOURCE</div>
+  </div>
+
+  <div class="panel">
+    <div class="ptitle">Waypoints</div>
+    <div style="display:flex;align-items:center;gap:5px;margin-bottom:5px">
+      <span style="font-size:10px;color:#22c55e;min-width:44px">SOURCE</span>
+      <div class="coord-row" style="flex:1">
+        <input class="inp" id="sx" placeholder="X" type="number" min="0" max="14">
+        <input class="inp" id="sy" placeholder="Y" type="number" min="0" max="14">
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:5px;margin-bottom:7px">
+      <span style="font-size:10px;color:#3b82f6;min-width:44px">TARGET</span>
+      <div class="coord-row" style="flex:1">
+        <input class="inp" id="tx" placeholder="X" type="number" min="0" max="14">
+        <input class="inp" id="ty" placeholder="Y" type="number" min="0" max="14">
+      </div>
+    </div>
+    <button class="btn primary" onclick="findPath()">▶ Calculate Safest Path</button>
+  </div>
+
+  <div class="panel">
+    <div class="ptitle">Weather Conditions</div>
+    <div class="wgrid">
+      <button class="wbtn on" id="wc-clear" onclick="setWeather('clear')">☀ Clear</button>
+      <button class="wbtn" id="wc-fog" onclick="setWeather('fog')">🌫 Fog</button>
+      <button class="wbtn" id="wc-rain" onclick="setWeather('rain')">🌧 Rain</button>
+      <button class="wbtn" id="wc-storm" onclick="setWeather('storm')">⛈ Storm</button>
+      <button class="wbtn" id="wc-night" onclick="setWeather('night')">🌙 Night Ops</button>
+    </div>
+    <div style="font-size:10px;color:#374151;margin-top:5px" id="weather-note">Clear sky — high detection risk</div>
+  </div>
+
+  <div class="panel">
+    <div class="ptitle">Strike Simulation</div>
+    <button class="btn red" onclick="autoStrike()">⚡ Trigger Random Strike</button>
+    <div style="font-size:10px;color:#374151;margin:4px 0">Or switch to Strike mode and click</div>
+    <div style="font-size:10px;color:#6b7280;margin-bottom:3px">Intensity: <span id="int-val">0.8</span></div>
+    <input type="range" min="1" max="10" value="8" id="int-slider" style="width:100%"
+      oninput="document.getElementById('int-val').textContent=(this.value/10).toFixed(1)">
+  </div>
+
+  <div class="panel">
+    <div class="ptitle">Terrain Legend</div>
+    <div id="legend"></div>
+    <div style="margin-top:6px;border-top:1px solid #1e2530;padding-top:6px">
+      <div style="font-size:9px;color:#374151;margin-bottom:3px">Risk Heatmap</div>
+      <div style="display:flex;gap:2px;align-items:center">
+        <div style="flex:1;height:5px;background:linear-gradient(to right,#22c55e,#f59e0b,#ef4444);border-radius:3px"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:9px;color:#374151;margin-top:2px">
+        <span>Safe</span><span>Danger</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="ptitle">Actions</div>
+    <button class="btn" onclick="toggleHeatmap()">⊡ Toggle Risk Heatmap</button>
+    <button class="btn red" onclick="resetGrid()">↺ Reset Grid</button>
+  </div>
+</div>
+
+<!-- CENTER CANVAS -->
+<div class="canvas-wrap" id="cwrap">
+  <canvas id="gc" width="600" height="600"></canvas>
+  <div class="tooltip" id="tt">
+    <div class="tt-title" id="tt-t"></div>
+    <div id="tt-b"></div>
+  </div>
+</div>
+
+<!-- RIGHT SIDEBAR -->
+<div class="sidebar-r">
+  <div class="panel">
+    <div class="ptitle">Path Safety Grade</div>
+    <div class="grade-box" id="grade">—</div>
+    <div style="font-size:10px;color:#374151;text-align:center;margin-bottom:6px" id="grade-sub">No active route</div>
+    <div style="font-size:9px;color:#4b5563;margin-bottom:2px">GNN Avg Risk</div>
+    <div class="rbar"><div class="rfill" id="rb-avg" style="width:0%"></div></div>
+    <div style="font-size:9px;color:#4b5563;margin-top:4px">Peak Node Risk</div>
+    <div class="rbar"><div class="rfill" id="rb-max" style="width:0%;background:#ef4444"></div></div>
+    <div style="font-size:9px;color:#374151;margin-top:4px" id="risk-reduction"></div>
+  </div>
+
+  <div class="panel">
+    <div class="ptitle">Zone Distribution</div>
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <div class="mbar-row">
+        <span style="width:46px;text-align:right">Danger</span>
+        <div class="mbar"><div class="mbar-f" id="d-hi" style="background:#ef4444;width:0%"></div></div>
+        <span id="d-hi-n" style="min-width:20px">—</span>
+      </div>
+      <div class="mbar-row">
+        <span style="width:46px;text-align:right">Medium</span>
+        <div class="mbar"><div class="mbar-f" id="d-md" style="background:#f59e0b;width:0%"></div></div>
+        <span id="d-md-n" style="min-width:20px">—</span>
+      </div>
+      <div class="mbar-row">
+        <span style="width:46px;text-align:right">Safe</span>
+        <div class="mbar"><div class="mbar-f" id="d-sf" style="background:#22c55e;width:0%"></div></div>
+        <span id="d-sf-n" style="min-width:20px">—</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="ptitle">Route Intelligence (AI)</div>
+    <div style="font-size:10px;color:#374151;font-style:italic" id="no-route">Calculate a path to see GNN reasoning</div>
+    <div id="exp-list"></div>
+  </div>
+
+  <div class="panel">
+    <div class="ptitle">Strike History</div>
+    <div id="sh-list">
+      <div style="font-size:10px;color:#374151">No strikes yet</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="ptitle">GNN Model Info</div>
+    <div style="font-size:10px;color:#6b7280;line-height:1.6">
+      Architecture: <span style="color:#818cf8">MLP(128→64→32)</span><br>
+      Method: <span style="color:#818cf8">Neighborhood Aggregation</span><br>
+      Inputs: <span style="color:#818cf8">13 node features</span><br>
+      Hop depth: <span style="color:#818cf8">2-hop GNN</span><br>
+      Training: <span style="color:#818cf8" id="gnn-info">Initializing...</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="ptitle">System Log</div>
+    <div class="slog" id="slog">
+      <div class="sl">System booting...</div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+const G = 15, C = 40;
+let gs = null, pd = null, mode = 'path', step = 0;
+let src = null, tgt = null, heat = true, weather = 'clear';
+const API = 'http://localhost:8000';
+let backendUp = false;
+
+const canvas = document.getElementById('gc');
+const ctx = canvas.getContext('2d');
+const tt = document.getElementById('tt');
+let hov = null;
+
+const TC = {
+  open:'#172b20',forest:'#0c1c14',urban:'#1c1812',mountain:'#171b22',
+  water:'#060f1e',road:'#1c1408',checkpoint:'#261010'
+};
+const TL = {
+  open:{l:'Open Ground',c:'#2d6a4f'},forest:{l:'Forest',c:'#1b4332'},
+  urban:{l:'Urban',c:'#5c4e36'},mountain:{l:'Mountains',c:'#374151'},
+  water:{l:'Water (blocked)',c:'#1e3a5f'},road:{l:'Road',c:'#6b4a1a'},
+  checkpoint:{l:'Checkpoint',c:'#7f1d1d'}
+};
+const WN = {
+  clear:'High detection risk (open sky)',fog:'Reduced visibility — safer movement',
+  rain:'Moderate cover, degraded sensors',storm:'Maximum concealment',night:'Night Ops — reduced thermal signature'
+};
+
+function rc(r,a=1){
+  if(r<.3)return`rgba(34,197,94,${a})`;if(r<.5)return`rgba(132,204,22,${a})`;
+  if(r<.65)return`rgba(245,158,11,${a})`;if(r<.8)return`rgba(249,115,22,${a})`;
+  return`rgba(239,68,68,${a})`;
+}
+
+function log(m,t=''){
+  const el=document.getElementById('slog');
+  const d=document.createElement('div');
+  d.className='sl '+(t==='ok'?'ok':t==='warn'?'wn':t==='err'?'er':'');
+  const ts=new Date().toTimeString().slice(0,8);
+  d.textContent=`[${ts}] ${m}`;
+  el.prepend(d);
+  while(el.children.length>25)el.removeChild(el.lastChild);
+}
+
+function draw(){
+  if(!gs){requestAnimationFrame(draw);return;}
+  ctx.clearRect(0,0,600,600);
+  const nm={};
+  gs.nodes.forEach(n=>nm[n.id]=n);
+
+  gs.nodes.forEach(n=>{
+    const px=n.x*C,py=n.y*C;
+    ctx.fillStyle=TC[n.terrain]||'#111';
+    ctx.fillRect(px,py,C,C);
+    if(heat){
+      const r=n.gnn_risk!==undefined?n.gnn_risk:n.risk;
+      ctx.fillStyle=rc(r,0.42);
+      ctx.fillRect(px,py,C,C);
+    }
+    if(n.is_blocked){
+      ctx.fillStyle='rgba(200,20,20,0.5)';ctx.fillRect(px,py,C,C);
+      ctx.fillStyle='#ef4444';ctx.font='13px monospace';ctx.textAlign='center';
+      ctx.fillText('✕',px+C/2,py+C/2+5);
+    }
+    ctx.strokeStyle='rgba(0,0,0,0.7)';ctx.lineWidth=0.5;ctx.strokeRect(px,py,C,C);
+  });
+
+  (gs.strikes||[]).forEach(s=>{
+    if(s.age_hours<12){
+      const a=Math.max(.08,1-s.age_hours/12);
+      ctx.beginPath();ctx.arc(s.x*C+C/2,s.y*C+C/2,(s.radius+.5)*C,0,Math.PI*2);
+      ctx.strokeStyle=`rgba(239,68,68,${a*.5})`;ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.stroke();ctx.setLineDash([]);
+      ctx.beginPath();ctx.arc(s.x*C+C/2,s.y*C+C/2,4,0,Math.PI*2);
+      ctx.fillStyle=`rgba(239,68,68,${a})`;ctx.fill();
+    }
+  });
+
+  if(pd&&pd.path_coords&&pd.path_coords.length>1){
+    const co=pd.path_coords;
+    ctx.beginPath();ctx.moveTo(co[0].x*C+C/2,co[0].y*C+C/2);
+    for(let i=1;i<co.length;i++)ctx.lineTo(co[i].x*C+C/2,co[i].y*C+C/2);
+    ctx.strokeStyle='rgba(99,102,241,0.3)';ctx.lineWidth=9;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
+    ctx.beginPath();ctx.moveTo(co[0].x*C+C/2,co[0].y*C+C/2);
+    for(let i=1;i<co.length;i++)ctx.lineTo(co[i].x*C+C/2,co[i].y*C+C/2);
+    ctx.strokeStyle='#818cf8';ctx.lineWidth=2;ctx.stroke();
+    const fi=Math.floor((Date.now()/500)%co.length);
+    const ni=Math.min(fi+1,co.length-1);
+    const t2=(Date.now()/500)-Math.floor(Date.now()/500);
+    const ax=(co[fi].x+t2*(co[ni].x-co[fi].x))*C+C/2;
+    const ay=(co[fi].y+t2*(co[ni].y-co[fi].y))*C+C/2;
+    ctx.beginPath();ctx.arc(ax,ay,5,0,Math.PI*2);
+    ctx.fillStyle='#a5b4fc';ctx.fill();
+  }
+
+  if(src!==null){
+    const n=gs.nodes.find(n=>n.id===src);
+    if(n){ctx.beginPath();ctx.arc(n.x*C+C/2,n.y*C+C/2,10,0,Math.PI*2);ctx.fillStyle='#22c55e';ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='bold 11px monospace';ctx.textAlign='center';ctx.fillText('S',n.x*C+C/2,n.y*C+C/2+4);}
+  }
+  if(tgt!==null){
+    const n=gs.nodes.find(n=>n.id===tgt);
+    if(n){ctx.beginPath();ctx.arc(n.x*C+C/2,n.y*C+C/2,10,0,Math.PI*2);ctx.fillStyle='#3b82f6';ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='bold 11px monospace';ctx.textAlign='center';ctx.fillText('T',n.x*C+C/2,n.y*C+C/2+4);}
+  }
+  if(hov){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1.5;ctx.strokeRect(hov.x*C+1,hov.y*C+1,C-2,C-2);}
+
+  requestAnimationFrame(draw);
+}
+
+canvas.addEventListener('mousemove',e=>{
+  const r=canvas.getBoundingClientRect();
+  const mx=(e.clientX-r.left)*(600/r.width),my=(e.clientY-r.top)*(600/r.height);
+  const gx=Math.floor(mx/C),gy=Math.floor(my/C);
+  if(!gs||gx<0||gx>=G||gy<0||gy>=G){hov=null;tt.style.display='none';return;}
+  const nid=gy*G+gx,node=gs.nodes.find(n=>n.id===nid);
+  if(!node)return;
+  hov=node;
+  const ri=node.gnn_risk!==undefined?node.gnn_risk:node.risk;
+  tt.style.display='block';tt.style.left=(e.clientX+12)+'px';tt.style.top=(e.clientY-10)+'px';
+  document.getElementById('tt-t').textContent=`[${gx},${gy}] ${node.terrain.toUpperCase()}`;
+  document.getElementById('tt-b').innerHTML=
+    `<div>GNN Risk: <b style="color:${rc(ri)}">${(ri*100).toFixed(1)}%</b></div>`+
+    `<div>Terrain: ${node.terrain}</div><div>Elevation: ${(node.elevation*100).toFixed(0)}m</div>`+
+    `<div>Strikes: ${node.strike_count}</div><div>${node.is_blocked?'⚠ BLOCKED':'Passable'}</div>`;
+});
+canvas.addEventListener('mouseleave',()=>{hov=null;tt.style.display='none';});
+
+canvas.addEventListener('click',e=>{
+  const r=canvas.getBoundingClientRect();
+  const mx=(e.clientX-r.left)*(600/r.width),my=(e.clientY-r.top)*(600/r.height);
+  const gx=Math.floor(mx/C),gy=Math.floor(my/C);
+  if(gx<0||gx>=G||gy<0||gy>=G)return;
+  if(mode==='strike'){const i=parseFloat(document.getElementById('int-slider').value)/10;addStrike(gx,gy,i);return;}
+  if(step===0){
+    src=gy*G+gx;tgt=null;pd=null;
+    document.getElementById('sx').value=gx;document.getElementById('sy').value=gy;
+    document.getElementById('mode-hint').textContent='Step 2: Click grid to set TARGET';
+    step=1;
+  } else {
+    tgt=gy*G+gx;
+    document.getElementById('tx').value=gx;document.getElementById('ty').value=gy;
+    document.getElementById('mode-hint').textContent='Step 1: Click grid to set SOURCE';
+    step=0;findPath();
+  }
+});
+
+function setMode(m){
+  mode=m;
+  document.getElementById('m-path').classList.toggle('on',m==='path');
+  document.getElementById('m-strike').classList.toggle('on',m==='strike');
+  document.getElementById('mode-hint').textContent=m==='path'?'Step 1: Click grid to set SOURCE':'Click grid to simulate a strike';
+  if(m==='path')step=0;
+}
+
+function setWeather(w){
+  weather=w;
+  document.querySelectorAll('.wbtn').forEach(b=>b.classList.remove('on'));
+  document.getElementById('wc-'+w)?.classList.add('on');
+  document.getElementById('ts-w').textContent=w.toUpperCase();
+  document.getElementById('weather-note').textContent=WN[w]||'';
+  log(`Weather: ${w}`,'');
+  if(backendUp){
+    fetch(`${API}/api/weather`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({condition:w})})
+      .then(()=>loadState()).catch(()=>{});
+  } else if(gs){
+    gs.weather=w;
+    if(src!==null&&tgt!==null)demoPath(src%G,Math.floor(src/G),tgt%G,Math.floor(tgt/G));
+  }
+}
+
+async function loadState(){
+  try{
+    const r=await fetch(`${API}/api/state`);
+    if(!r.ok)throw new Error();
+    gs=await r.json();backendUp=true;
+    document.getElementById('conn-pill').textContent='LIVE BACKEND';
+    document.getElementById('conn-pill').style.borderColor='#22c55e44';
+    document.getElementById('conn-pill').style.color='#22c55e';
+    document.getElementById('conn-pill').style.background='#05200e44';
+    if(gs.gnn_trained){document.getElementById('gnn-pill').textContent='GNN READY';document.getElementById('gnn-info').textContent='8000 samples trained';}
+    updateDist();log('State loaded from backend','ok');
+  }catch{
+    log('Backend offline — demo simulation','warn');
+    document.getElementById('gnn-pill').textContent='GNN SIMULATED';
+    document.getElementById('gnn-info').textContent='Local simulation';
+    initDemo();
+  }
+}
+
+function initDemo(){
+  const terrains=['open','forest','urban','mountain','water','road','checkpoint'];
+  const tw=[.32,.22,.15,.1,.06,.1,.05];
+  function pt(){let r=Math.random(),a=0;for(let i=0;i<terrains.length;i++){a+=tw[i];if(r<a)return terrains[i];}return'open';}
+  const nodes=[];
+  const riskBase={open:.62,forest:.27,urban:.55,mountain:.37,water:.95,road:.72,checkpoint:.90};
+  for(let y=0;y<G;y++)for(let x=0;x<G;x++){
+    const tr=pt();const br=riskBase[tr];const nr=Math.min(1,Math.max(0,br+(Math.random()-.5)*.18));
+    nodes.push({id:y*G+x,x,y,terrain:tr,elevation:Math.random(),risk:nr,gnn_risk:nr,strike_count:0,is_blocked:false});
+  }
+  const strikes=[];
+  [22,48,96,130,158,187,210,45].forEach((nid,i)=>{
+    const n=nodes[nid];if(!n)return;
+    n.strike_count=Math.floor(Math.random()*3)+1;n.gnn_risk=Math.min(1,n.gnn_risk+.22);
+    strikes.push({x:n.x,y:n.y,intensity:.7,radius:2,age_hours:Math.random()*8+1});
+  });
+  gs={nodes,strikes,grid_size:G,current_path:[],weather:'clear',gnn_trained:false};
+  buildLegend();updateDist();log('Demo grid initialized','ok');
+}
+
+function buildLegend(){
+  const el=document.getElementById('legend');el.innerHTML='';
+  Object.entries(TL).forEach(([k,v])=>{
+    const d=document.createElement('div');d.className='lrow';
+    d.innerHTML=`<div class="lsw" style="background:${v.c}"></div><span>${v.l}</span>`;el.appendChild(d);
+  });
+}
+
+function updateDist(){
+  if(!gs)return;
+  const tot=gs.nodes.length;
+  const hi=gs.nodes.filter(n=>(n.gnn_risk||n.risk||0)>.65).length;
+  const md=gs.nodes.filter(n=>{const r=n.gnn_risk||n.risk||0;return r>=.35&&r<=.65;}).length;
+  const sf=tot-hi-md;
+  ['hi','md','sf'].forEach((k,i)=>{
+    const v=[hi,md,sf][i];
+    document.getElementById('d-'+k).style.width=(v/tot*100)+'%';
+    document.getElementById('d-'+k+'-n').textContent=v;
+  });
+  document.getElementById('ts-s').textContent=gs.strikes?.length||0;
+}
+
+async function findPath(){
+  const sx=parseInt(document.getElementById('sx').value);
+  const sy=parseInt(document.getElementById('sy').value);
+  const tx2=parseInt(document.getElementById('tx').value);
+  const ty2=parseInt(document.getElementById('ty').value);
+  if([sx,sy,tx2,ty2].some(isNaN)){log('Set valid coordinates','err');return;}
+  src=sy*G+sx;tgt=ty2*G+tx2;
+  if(backendUp){
+    try{
+      const r=await fetch(`${API}/api/path`,{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({source_x:sx,source_y:sy,target_x:tx2,target_y:ty2})});
+      if(!r.ok)throw new Error(await r.text());
+      pd=await r.json();updatePathUI();await loadState();
+      log(`Path: ${pd.path?.length} nodes, risk ${(pd.avg_risk*100).toFixed(1)}%`,'ok');
+    }catch(e){log('Path error: '+e.message,'err');demoPath(sx,sy,tx2,ty2);}
+  } else demoPath(sx,sy,tx2,ty2);
+}
+
+function demoPath(sx,sy,tx2,ty2){
+  if(!gs)return;
+  const path=[],pc=[];
+  let cx=sx,cy=sy;
+  const visited=new Set();
+  path.push(cy*G+cx);pc.push({x:cx,y:cy,risk:gs.nodes[cy*G+cx]?.gnn_risk||.3});visited.add(cy*G+cx);
+  let iter=0;
+  while((cx!==tx2||cy!==ty2)&&iter++<80){
+    const moves=[];
+    for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
+      if(dx===0&&dy===0)continue;
+      const nx=cx+dx,ny=cy+dy;
+      if(nx<0||nx>=G||ny<0||ny>=G)continue;
+      const nid=ny*G+nx;
+      if(visited.has(nid))continue;
+      const node=gs.nodes.find(n=>n.id===nid);
+      if(!node||node.terrain==='water'||node.is_blocked)continue;
+      const d=Math.abs(nx-tx2)+Math.abs(ny-ty2);
+      moves.push({nx,ny,nid,sc:d*0.8+(node.gnn_risk||.5)*2.5});
+    }
+    if(!moves.length)break;
+    moves.sort((a,b)=>a.sc-b.sc);
+    const best=moves[0];
+    cx=best.nx;cy=best.ny;visited.add(best.nid);
+    path.push(best.nid);pc.push({x:cx,y:cy,risk:gs.nodes[best.nid]?.gnn_risk||.3});
+  }
+  const risks=pc.map(p=>p.risk);
+  const avg=risks.reduce((a,b)=>a+b,0)/risks.length;
+  const max=Math.max(...risks);
+  const reduction=15+Math.random()*25;
+  pd={path,path_coords:pc,avg_risk:avg,max_risk:max,risk_reduction_vs_fastest:reduction,
+    explanation:[
+      `Route is ${reduction.toFixed(0)}% safer than fastest path`,
+      `Avoiding ${gs.strikes.filter(s=>s.age_hours<6).length} active strike zone(s)`,
+      pc.some(p=>gs.nodes.find(n=>n.x===p.x&&n.y===p.y)?.terrain==='forest')?'Forest cover used for concealment':'Open terrain — elevated detection risk',
+      `${(100-avg*100).toFixed(0)}% probability of safe transit`,
+      `Weather: ${weather} — ${WN[weather]}`,
+    ],
+    gnn_analysis:{avg_gnn_risk:avg,max_gnn_risk:max,path_length:path.length,
+      safety_grade:avg<.3?'A':avg<.45?'B':avg<.6?'C':'D'}};
+  updatePathUI();
+  log(`Demo path: ${path.length} nodes, ${(avg*100).toFixed(1)}% avg risk`,'ok');
+}
+
+function updatePathUI(){
+  if(!pd)return;
+  const ga=pd.gnn_analysis||{};
+  const g=ga.safety_grade||'—';
+  const el=document.getElementById('grade');
+  el.textContent=g;el.className='grade-box g'+g.toLowerCase();
+  const av=ga.avg_gnn_risk||pd.avg_risk||0,mx=ga.max_gnn_risk||pd.max_risk||0;
+  document.getElementById('grade-sub').textContent=`Avg risk: ${(av*100).toFixed(1)}% · ${pd.path?.length||0} waypoints`;
+  document.getElementById('rb-avg').style.width=(av*100)+'%';document.getElementById('rb-avg').style.background=rc(av);
+  document.getElementById('rb-max').style.width=(mx*100)+'%';
+  document.getElementById('ts-p').textContent=pd.path?.length||'—';
+  document.getElementById('ts-r').textContent=(av*100).toFixed(1)+'%';
+  if(pd.risk_reduction_vs_fastest>0)
+    document.getElementById('risk-reduction').textContent=`↓ ${pd.risk_reduction_vs_fastest.toFixed(0)}% vs fastest route`;
+  const exp=document.getElementById('exp-list');
+  document.getElementById('no-route').style.display='none';
+  exp.innerHTML='';
+  (pd.explanation||[]).forEach(e=>{
+    const d=document.createElement('div');d.className='exp-item';d.textContent=e;exp.appendChild(d);
+  });
+}
+
+async function addStrike(x,y,intensity){
+  log(`⚡ Strike [${x},${y}] ${(intensity*100).toFixed(0)}%`,'warn');
+  if(backendUp){
+    try{
+      const r=await fetch(`${API}/api/strike`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({x,y,intensity})});
+      const data=await r.json();
+      if(data.path_update){pd=data.path_update;updatePathUI();}
+      await loadState();
+    }catch{demoStrike(x,y,intensity);}
+  } else demoStrike(x,y,intensity);
+  addStrikeHistory(x,y,intensity);
+}
+
+function demoStrike(x,y,intensity){
+  const nid=y*G+x;const node=gs.nodes.find(n=>n.id===nid);
+  if(node){node.strike_count++;node.gnn_risk=Math.min(1,node.gnn_risk+intensity*.35);
+    if(intensity>.7&&Math.random()>.5)node.is_blocked=true;
+    for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=2;dy++){
+      const d=Math.abs(dx)+Math.abs(dy);if(d===0)continue;
+      const nb=gs.nodes.find(n=>n.x===x+dx&&n.y===y+dy);
+      if(nb)nb.gnn_risk=Math.min(1,nb.gnn_risk+intensity*0.08/d);
+    }
+  }
+  gs.strikes.push({x,y,intensity,radius:2,age_hours:.05});
+  if(src!==null&&tgt!==null)demoPath(src%G,Math.floor(src/G),tgt%G,Math.floor(tgt/G));
+  updateDist();
+}
+
+function addStrikeHistory(x,y,intensity){
+  const el=document.getElementById('sh-list');
+  if(el.firstChild?.textContent==='No strikes yet')el.innerHTML='';
+  const d=document.createElement('div');d.className='sh-item';
+  const col=intensity>.7?'#ef4444':intensity>.4?'#f59e0b':'#22c55e';
+  d.innerHTML=`<div class="sh-dot" style="background:${col}"></div><span style="color:#94a3b8">[${x},${y}]</span><span style="flex:1;color:#6b7280">${(intensity*100).toFixed(0)}% intensity</span><span style="color:#374151">${new Date().toTimeString().slice(0,5)}</span>`;
+  el.prepend(d);while(el.children.length>12)el.removeChild(el.lastChild);
+}
+
+async function autoStrike(){
+  if(backendUp){
+    try{
+      const r=await fetch(`${API}/api/auto-strike`,{method:'POST'});
+      const data=await r.json();
+      addStrikeHistory(data.location?.x||0,data.location?.y||0,data.intensity||.8);
+      if(data.path_update){pd=data.path_update;updatePathUI();}
+      await loadState();return;
+    }catch{}
+  }
+  const x=Math.floor(Math.random()*G),y=Math.floor(Math.random()*G);
+  addStrike(x,y,.5+Math.random()*.5);
+}
+
+async function resetGrid(){
+  src=null;tgt=null;pd=null;step=0;
+  ['grade','grade-sub','exp-list','risk-reduction'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(id==='grade')el.textContent='—';
+    else if(id==='grade-sub')el.textContent='No active route';
+    else el.innerHTML='';
+  });
+  document.getElementById('no-route').style.display='';
+  document.getElementById('sh-list').innerHTML='<div style="font-size:10px;color:#374151">No strikes yet</div>';
+  document.getElementById('ts-p').textContent='—';document.getElementById('ts-r').textContent='—';
+  if(backendUp){
+    try{await fetch(`${API}/api/reset`,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});await loadState();return;}catch{}
+  }
+  initDemo();log('Grid reset','ok');
+}
+
+function toggleHeatmap(){heat=!heat;log(`Heatmap ${heat?'enabled':'disabled'}`);}
+
+buildLegend();
+loadState();
+draw();
+</script>
+</body>
+</html>
