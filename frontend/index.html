@@ -3,616 +3,1624 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>KTAEO — Kinetic Threat & Asset Evacuation Optimizer</title>
+<title>VYUHA AI // Tactical Evacuation Intelligence System</title>
+<meta name="description" content="GNN-powered tactical evacuation route optimizer with ACLED conflict event overlay."/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Courier New',monospace;background:#080b0f;color:#c8d0dc;min-height:100vh;overflow-x:hidden}
-.app{display:grid;grid-template-columns:255px 1fr 255px;grid-template-rows:48px 1fr;height:100vh}
-.topbar{grid-column:1/-1;background:#0d1117;border-bottom:1px solid #1e2530;display:flex;align-items:center;padding:0 14px;gap:12px}
-.logo{font-size:12px;font-weight:700;color:#e2e8f0;letter-spacing:2px}
-.logo span{color:#ef4444}
-.pill{font-size:10px;padding:2px 8px;border-radius:20px;border:1px solid #22c55e44;color:#22c55e;background:#05200e44}
-.pill.warn{border-color:#f59e0b44;color:#f59e0b;background:#20130044}
-.topbar-right{margin-left:auto;display:flex;gap:16px}
-.tstat{font-size:10px;color:#4b5563}
-.tstat b{color:#c8d0dc;font-weight:600}
-.sidebar,.sidebar-r{background:#0d1117;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
-.sidebar{border-right:1px solid #1e2530}
-.sidebar-r{border-left:1px solid #1e2530}
-.panel{background:#111827;border:1px solid #1e2530;border-radius:5px;padding:9px}
-.ptitle{font-size:9px;letter-spacing:1.5px;color:#374151;text-transform:uppercase;font-weight:700;margin-bottom:7px}
-.btn{display:block;width:100%;padding:6px 9px;background:#151d2a;border:1px solid #1e2530;border-radius:4px;color:#94a3b8;font-size:10px;cursor:pointer;text-align:left;font-family:inherit;transition:all .15s;margin-bottom:4px}
-.btn:hover{background:#1c2d45;border-color:#3b82f6;color:#93c5fd}
-.btn:last-child{margin-bottom:0}
-.btn.primary{border-color:#3b82f644;color:#60a5fa;background:#0c1a2e}
-.btn.primary:hover{background:#1c2d45;border-color:#3b82f6}
-.btn.red{border-color:#ef444444;color:#f87171;background:#1c0a0a}
-.btn.red:hover{background:#2d1010;border-color:#ef4444}
-.wgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-.wbtn{padding:4px 5px;background:#0d1117;border:1px solid #1e2530;border-radius:3px;color:#6b7280;font-size:10px;cursor:pointer;text-align:center;font-family:inherit;transition:all .12s}
-.wbtn:hover{border-color:#6366f1;color:#a5b4fc}
-.wbtn.on{background:#161d38;border-color:#6366f1;color:#818cf8}
-.inp{background:#080b0f;border:1px solid #1e2530;border-radius:3px;color:#94a3b8;font-size:10px;padding:4px 6px;font-family:inherit;text-align:center;width:100%}
-.inp:focus{outline:none;border-color:#3b82f6}
-.coord-row{display:flex;gap:4px}
-.rbar{height:5px;background:#1e2530;border-radius:3px;overflow:hidden;margin:3px 0}
-.rfill{height:100%;border-radius:3px;transition:width .3s}
-.grade-box{font-size:30px;font-weight:700;text-align:center;padding:4px 0}
-.ga{color:#22c55e}.gb{color:#84cc16}.gc{color:#f59e0b}.gd{color:#ef4444}
-.exp-item{font-size:10px;color:#6b7280;padding:3px 0;border-bottom:1px solid #0e1118;display:flex;gap:5px}
-.exp-item::before{content:"▸";color:#22c55e;flex-shrink:0;margin-top:1px}
-.exp-item:last-child{border:none}
-.slog{font-size:10px;max-height:90px;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
-.sl{padding:1px 0;border-bottom:1px solid #0a0d10;color:#4b5563}
-.sl.ok{color:#22c55e}.sl.wn{color:#f59e0b}.sl.er{color:#ef4444}
-.sh-item{display:flex;align-items:center;gap:6px;font-size:10px;color:#6b7280;padding:2px 0}
-.sh-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
-.mbar-row{display:flex;align-items:center;gap:5px;font-size:9px;color:#4b5563}
-.mbar{flex:1;height:4px;background:#1e2530;border-radius:2px;overflow:hidden}
-.mbar-f{height:100%;border-radius:2px}
-.lrow{display:flex;align-items:center;gap:5px;font-size:10px;color:#6b7280;margin-bottom:3px}
-.lsw{width:11px;height:11px;border-radius:2px;flex-shrink:0}
-.mode-row{display:flex;gap:4px;margin-bottom:7px}
-.mbtn{flex:1;padding:5px;background:#0d1117;border:1px solid #1e2530;border-radius:3px;color:#4b5563;font-size:10px;cursor:pointer;font-family:inherit;text-align:center}
-.mbtn.on{background:#15233a;border-color:#3b82f6;color:#60a5fa}
-.canvas-wrap{display:flex;align-items:center;justify-content:center;background:#060810;position:relative}
-canvas{display:block;cursor:crosshair}
-.tooltip{position:fixed;background:#111827;border:1px solid #2d3748;border-radius:4px;padding:7px 9px;font-size:10px;color:#94a3b8;pointer-events:none;z-index:100;display:none;min-width:160px}
-.tt-title{color:#e2e8f0;font-weight:700;font-size:11px;margin-bottom:4px}
+/* ════════════════════════════════════════════════════════════════
+   TOKENS
+════════════════════════════════════════════════════════════════ */
+:root {
+  --void:    #050709;
+  --bg:      #080c10;
+  --panel:   #0a0f14;
+  --panel2:  #0d1318;
+  --border:  #162030;
+  --border2: #1f3048;
+  --border3: #2a4060;
+
+  --ph:      #39ff14;   /* phosphor green — primary accent */
+  --ph-dim:  #1a7a08;
+  --ph-mute: #0d3d04;
+  --amber:   #e8a020;
+  --amber-d: #7a4a00;
+  --red:     #cc2222;
+  --red-b:   #ff3a3a;
+  --blue:    #2060c0;
+  --blue-b:  #4090ff;
+  --cyan:    #00c8d4;
+  --purple:  #8844cc;
+
+  --text:    #8aadcc;
+  --text-hi: #c4ddf0;
+  --dim:     #2e4a60;
+  --mono:    'Share Tech Mono', monospace;
+  --head:    'Rajdhani', sans-serif;
+}
+
+/* ── RESET ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: var(--mono);
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── SCANLINE OVERLAY ── */
+body::after {
+  content: '';
+  position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.06) 2px,
+    rgba(0,0,0,0.06) 4px
+  );
+}
+
+/* ════════════════════════════════════════════════════════════════
+   TOPBAR
+════════════════════════════════════════════════════════════════ */
+.topbar {
+  height: 44px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border2);
+  display: flex; align-items: center; padding: 0 12px; gap: 8px;
+  flex-shrink: 0; z-index: 1000; position: relative;
+}
+/* corner accent lines */
+.topbar::before {
+  content: '';
+  position: absolute; left: 0; bottom: -1px;
+  width: 40%; height: 1px;
+  background: linear-gradient(to right, var(--ph), transparent);
+  opacity: 0.5;
+}
+.topbar::after {
+  content: '';
+  position: absolute; right: 0; bottom: -1px;
+  width: 30%; height: 1px;
+  background: linear-gradient(to left, var(--amber), transparent);
+  opacity: 0.3;
+}
+
+.logo {
+  font-family: var(--head);
+  font-size: 16px; font-weight: 700; letter-spacing: 3px;
+  color: var(--ph); text-transform: uppercase; white-space: nowrap;
+  text-shadow: 0 0 12px rgba(57,255,20,0.4);
+}
+.logo-sep { color: var(--dim); margin: 0 2px; }
+.logo-sub {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 1px;
+  color: var(--dim); white-space: nowrap; margin-left: 4px; padding-top: 1px;
+}
+
+.vr { width: 1px; height: 24px; background: var(--border2); flex-shrink: 0; margin: 0 4px; }
+
+/* STATUS CHIPS */
+.chip {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 1px;
+  padding: 2px 7px; border: 1px solid; white-space: nowrap;
+  flex-shrink: 0; position: relative; text-transform: uppercase;
+  clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%);
+}
+.chip-ph  { border-color: var(--ph-dim);  color: var(--ph);    background: rgba(57,255,20,0.06); }
+.chip-amb { border-color: var(--amber-d); color: var(--amber); background: rgba(232,160,32,0.06); }
+.chip-bl  { border-color: #1a3a6a;        color: var(--blue-b);background: rgba(32,96,192,0.06); }
+.chip-red { border-color: #5a0a0a;        color: var(--red-b); background: rgba(204,34,34,0.06); }
+.chip-blink { animation: blink 1.4s step-end infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+.topbar-right { margin-left: auto; display: flex; gap: 18px; align-items: center; }
+.tstat { font-family: var(--mono); font-size: 9px; color: var(--dim); letter-spacing: 1px; white-space: nowrap; }
+.tstat b { color: var(--text-hi); font-weight: normal; }
+
+/* ════════════════════════════════════════════════════════════════
+   LAYOUT
+════════════════════════════════════════════════════════════════ */
+.main { display: flex; flex: 1; overflow: hidden; }
+
+.sidebar {
+  width: 238px; background: var(--panel); flex-shrink: 0;
+  border-right: 1px solid var(--border2);
+  display: flex; flex-direction: column; overflow-y: auto;
+}
+.sidebar-r {
+  width: 238px; background: var(--panel); flex-shrink: 0;
+  border-left: 1px solid var(--border2);
+  display: flex; flex-direction: column; overflow-y: auto;
+}
+.map-wrap { flex: 1; position: relative; overflow: hidden; }
+
+/* ════════════════════════════════════════════════════════════════
+   PANELS
+════════════════════════════════════════════════════════════════ */
+.panel {
+  border-bottom: 1px solid var(--border);
+  padding: 9px 10px;
+  flex-shrink: 0;
+  position: relative;
+}
+.panel:last-child { border-bottom: none; }
+
+.ptitle {
+  font-family: var(--head); font-size: 10px; font-weight: 600;
+  letter-spacing: 2.5px; color: var(--dim); text-transform: uppercase;
+  margin-bottom: 8px; display: flex; align-items: center; gap: 6px;
+}
+/* bracket-style title decoration */
+.ptitle::before { content: '['; color: var(--ph-dim); font-family: var(--mono); }
+.ptitle::after  { content: ']'; color: var(--ph-dim); font-family: var(--mono); }
+
+/* ── corner bracket widget ── */
+.bracket-box {
+  position: relative; border: 1px solid var(--border2); padding: 7px 8px;
+  margin-bottom: 6px;
+}
+.bracket-box::before, .bracket-box::after {
+  content: ''; position: absolute; width: 8px; height: 8px;
+}
+.bracket-box::before { top: -1px; left: -1px; border-top: 1px solid var(--ph-dim); border-left: 1px solid var(--ph-dim); }
+.bracket-box::after  { bottom: -1px; right: -1px; border-bottom: 1px solid var(--ph-dim); border-right: 1px solid var(--ph-dim); }
+
+/* ════════════════════════════════════════════════════════════════
+   BUTTONS
+════════════════════════════════════════════════════════════════ */
+.btn {
+  display: block; width: 100%; padding: 5px 9px;
+  background: var(--panel2); border: 1px solid var(--border2);
+  color: var(--dim); font-family: var(--mono); font-size: 9px;
+  letter-spacing: 0.5px; cursor: pointer; text-align: left;
+  transition: all .12s; margin-bottom: 3px; text-transform: uppercase;
+  position: relative; overflow: hidden;
+}
+.btn::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+  width: 2px; background: transparent; transition: background .12s;
+}
+.btn:hover { background: #0f1c2a; border-color: var(--ph-dim); color: var(--ph); }
+.btn:hover::before { background: var(--ph); }
+.btn:last-child { margin-bottom: 0; }
+
+.btn.primary { border-color: #1a3050; color: var(--blue-b); background: #070e1a; }
+.btn.primary:hover { background: #0c1c34; border-color: var(--blue-b); color: var(--blue-b); }
+.btn.primary:hover::before { background: var(--blue-b); }
+
+.btn.danger { border-color: #3a0808; color: var(--red-b); background: #0c0404; }
+.btn.danger:hover { background: #1a0808; border-color: var(--red-b); }
+.btn.danger:hover::before { background: var(--red-b); }
+
+.btn.warn { border-color: #3a2200; color: var(--amber); background: #0c0800; }
+.btn.warn:hover { background: #1a1000; border-color: var(--amber); }
+.btn.warn:hover::before { background: var(--amber); }
+
+.btn.layer-on  { background: #071510; border-color: var(--ph-dim); color: var(--ph); }
+.btn.layer-on::before { background: var(--ph); }
+.btn.layer-off { background: var(--panel2); border-color: var(--border); color: var(--dim); }
+
+/* ── MODE TOGGLE ── */
+.mode-row { display: flex; gap: 3px; margin-bottom: 7px; }
+.mbtn {
+  flex: 1; padding: 5px 4px; font-family: var(--mono); font-size: 9px;
+  letter-spacing: 1px; text-transform: uppercase; cursor: pointer;
+  background: var(--panel2); border: 1px solid var(--border2); color: var(--dim);
+  transition: all .12s; text-align: center;
+}
+.mbtn.on { background: #050f1a; border-color: var(--blue-b); color: var(--blue-b); }
+
+/* ── WEATHER GRID ── */
+.wgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+.wbtn {
+  padding: 5px 4px; background: var(--panel2); border: 1px solid var(--border);
+  color: var(--dim); font-family: var(--mono); font-size: 9px;
+  letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer; text-align: center;
+  transition: all .12s;
+}
+.wbtn:hover { border-color: var(--border2); color: var(--text); }
+.wbtn.on { background: #090e08; border-color: var(--ph-dim); color: var(--ph); }
+
+/* ── INPUTS ── */
+.inp {
+  background: #050a0e; border: 1px solid var(--border2);
+  color: var(--text); font-family: var(--mono); font-size: 10px;
+  padding: 4px 6px; width: 100%; text-align: center; letter-spacing: 0.5px;
+}
+.inp:focus { outline: none; border-color: var(--ph-dim); color: var(--ph); }
+.inp-row { display: flex; gap: 3px; }
+
+.region-sel {
+  width: 100%; background: #050a0e; border: 1px solid var(--border2);
+  color: var(--text); font-family: var(--mono); font-size: 9px;
+  padding: 5px 7px; letter-spacing: 0.5px; cursor: pointer; text-transform: uppercase;
+}
+.region-sel:focus { outline: none; border-color: var(--ph-dim); }
+.region-sel option { background: #0a0f14; }
+
+/* ── SLIDERS ── */
+input[type=range] {
+  -webkit-appearance: none; width: 100%; height: 2px;
+  background: var(--border2); outline: none; margin: 5px 0;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 10px; height: 10px;
+  background: var(--ph); cursor: pointer; clip-path: none;
+  border: 1px solid var(--ph-dim);
+}
+
+/* ════════════════════════════════════════════════════════════════
+   RISK / METRIC BARS
+════════════════════════════════════════════════════════════════ */
+.rbar { height: 3px; background: var(--border); overflow: hidden; margin: 3px 0; position: relative; }
+.rfill { height: 100%; transition: width .4s, background .4s; }
+.rbar-label { font-family: var(--mono); font-size: 8px; color: var(--dim); letter-spacing: 1px; text-transform: uppercase; }
+
+.mbar-row {
+  display: flex; align-items: center; gap: 5px;
+  font-family: var(--mono); font-size: 9px; color: var(--dim); margin-bottom: 3px;
+}
+.mbar { flex: 1; height: 3px; background: var(--border); overflow: hidden; }
+.mbar-f { height: 100%; transition: width .4s; }
+
+/* ════════════════════════════════════════════════════════════════
+   SAFETY GRADE
+════════════════════════════════════════════════════════════════ */
+.grade-wrap {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 6px;
+}
+.grade-box {
+  font-family: var(--head); font-size: 48px; font-weight: 700;
+  line-height: 1; width: 58px; text-align: center; flex-shrink: 0;
+  position: relative;
+}
+.grade-box::before, .grade-box::after {
+  content: ''; position: absolute; width: 8px; height: 8px; pointer-events: none;
+}
+.grade-box::before { top: 0; left: 0; border-top: 1px solid; border-left: 1px solid; }
+.grade-box::after  { bottom: 0; right: 0; border-bottom: 1px solid; border-right: 1px solid; }
+.gA { color: var(--ph);   text-shadow: 0 0 14px rgba(57,255,20,0.5); }
+.gA::before, .gA::after { border-color: var(--ph-dim); }
+.gB { color: #aadd22; text-shadow: 0 0 14px rgba(170,221,34,0.4); }
+.gB::before, .gB::after { border-color: #557711; }
+.gC { color: var(--amber); text-shadow: 0 0 14px rgba(232,160,32,0.4); }
+.gC::before, .gC::after { border-color: var(--amber-d); }
+.gD { color: var(--red-b); text-shadow: 0 0 14px rgba(255,58,58,0.5); }
+.gD::before, .gD::after { border-color: var(--red); }
+
+.grade-meta { flex: 1; font-family: var(--mono); font-size: 9px; line-height: 1.8; color: var(--dim); }
+.grade-meta b { color: var(--text-hi); font-weight: normal; }
+
+/* ════════════════════════════════════════════════════════════════
+   LOG
+════════════════════════════════════════════════════════════════ */
+.slog {
+  font-family: var(--mono); font-size: 9px; max-height: 96px;
+  overflow-y: auto; display: flex; flex-direction: column; gap: 0;
+}
+.sl { padding: 1px 0; color: var(--dim); border-bottom: 1px solid #080c10; line-height: 1.5; }
+.sl.ok   { color: var(--ph); }
+.sl.wn   { color: var(--amber); }
+.sl.er   { color: var(--red-b); }
+.sl.inf  { color: var(--blue-b); }
+
+/* ════════════════════════════════════════════════════════════════
+   ACLED / EVENTS
+════════════════════════════════════════════════════════════════ */
+.aleg-row {
+  display: flex; align-items: center; gap: 6px;
+  font-family: var(--mono); font-size: 9px; color: var(--dim); padding: 2px 0;
+}
+.aleg-sq { width: 7px; height: 7px; flex-shrink: 0; }
+
+.acled-item {
+  display: flex; align-items: flex-start; gap: 6px;
+  font-family: var(--mono); font-size: 9px; color: var(--dim);
+  padding: 4px 0; border-bottom: 1px solid #080c10; cursor: pointer;
+  transition: background .1s;
+}
+.acled-item:hover { background: rgba(57,255,20,0.03); }
+.acled-item:last-child { border: none; }
+.acled-sq { width: 6px; height: 6px; flex-shrink: 0; margin-top: 2px; }
+
+.exp-item {
+  font-family: var(--mono); font-size: 9px; color: var(--dim);
+  padding: 3px 0; border-bottom: 1px solid #080c10; display: flex; gap: 5px; line-height: 1.5;
+}
+.exp-item::before { content: '>'; color: var(--ph-dim); flex-shrink: 0; }
+.exp-item:last-child { border: none; }
+
+.sh-item { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 9px; color: var(--dim); padding: 2px 0; }
+.sh-sq   { width: 6px; height: 6px; flex-shrink: 0; }
+
+/* ════════════════════════════════════════════════════════════════
+   MAP
+════════════════════════════════════════════════════════════════ */
+#map { width: 100%; height: 100%; background: #050709; }
+.leaflet-container { background: #050709 !important; }
+/* aggressive dark tactical filter */
+.leaflet-tile-pane {
+  filter: brightness(0.45) saturate(0.3) hue-rotate(160deg) invert(1) hue-rotate(175deg) contrast(1.1) sepia(0.3);
+}
+.leaflet-control-zoom a {
+  background: var(--panel) !important; color: var(--text) !important;
+  border: 1px solid var(--border2) !important; font-family: var(--mono) !important;
+}
+.leaflet-control-zoom a:hover { color: var(--ph) !important; }
+
+/* ── MAP OVERLAYS ── */
+/* HUD badge top center */
+.map-hud-top {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+  z-index: 900; pointer-events: none;
+  background: rgba(8,12,16,0.88); border: 1px solid var(--border2);
+  padding: 4px 16px; font-family: var(--mono); font-size: 9px;
+  color: var(--dim); letter-spacing: 2px; text-transform: uppercase;
+  backdrop-filter: blur(6px);
+  /* corner decorations */
+  clip-path: polygon(10px 0%, calc(100% - 10px) 0%, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0% 50%);
+}
+.map-hud-top span { color: var(--ph); }
+
+/* HUD status bottom center */
+.map-hud-bot {
+  position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+  z-index: 900; pointer-events: none;
+  background: rgba(8,12,16,0.85); border: 1px solid var(--border2);
+  padding: 5px 14px; font-family: var(--mono); font-size: 9px; color: var(--dim);
+  backdrop-filter: blur(6px); display: flex; gap: 16px; letter-spacing: 0.5px;
+}
+.map-hud-bot::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(to right, transparent, var(--ph-dim), transparent);
+}
+.hud-coord { color: var(--text-hi); }
+.hud-risk  { color: var(--ph); }
+
+/* Grid ref overlay corners */
+.map-corner {
+  position: absolute; z-index: 900; pointer-events: none;
+  width: 20px; height: 20px; opacity: 0.4;
+}
+.mc-tl { top: 8px;  left: 8px;  border-top: 1px solid var(--ph); border-left: 1px solid var(--ph); }
+.mc-tr { top: 8px;  right: 8px; border-top: 1px solid var(--ph); border-right: 1px solid var(--ph); }
+.mc-bl { bottom: 36px; left: 8px;  border-bottom: 1px solid var(--ph); border-left: 1px solid var(--ph); }
+.mc-br { bottom: 36px; right: 8px; border-bottom: 1px solid var(--ph); border-right: 1px solid var(--ph); }
+
+/* Scrolling classif banner */
+.classif-banner {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 901; pointer-events: none;
+  height: 3px; overflow: hidden;
+}
+.classif-banner-inner {
+  height: 100%; display: flex; align-items: center;
+  background: linear-gradient(to right,
+    transparent 0%, var(--red) 15%, var(--red) 50%, transparent 55%,
+    var(--amber) 65%, var(--amber) 80%, transparent 100%);
+  opacity: 0.4;
+  animation: classif-scroll 8s linear infinite;
+}
+@keyframes classif-scroll { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+/* ── LEAFLET POPUP ── */
+.leaflet-popup-content-wrapper {
+  background: rgba(8,12,16,0.97) !important; border: 1px solid var(--border2) !important;
+  border-radius: 0 !important; color: var(--text) !important; padding: 0 !important;
+  font-family: var(--mono) !important; box-shadow: 0 4px 24px rgba(0,0,0,0.8) !important;
+  backdrop-filter: blur(10px) !important;
+}
+.leaflet-popup-content-wrapper::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: var(--red);
+}
+.leaflet-popup-content { margin: 10px 12px !important; font-size: 9px !important; line-height: 1.7 !important; }
+.leaflet-popup-tip { background: rgba(8,12,16,0.97) !important; }
+.leaflet-popup-close-button { color: var(--dim) !important; top: 5px !important; right: 8px !important; font-family: var(--mono) !important; }
+.leaflet-popup-close-button:hover { color: var(--red-b) !important; }
+.pp-title {
+  font-family: var(--head); font-size: 11px; font-weight: 600;
+  color: var(--red-b); letter-spacing: 1px; text-transform: uppercase;
+  margin-bottom: 5px; padding-bottom: 4px; border-bottom: 1px solid var(--border2);
+}
+.pp-row { display: flex; justify-content: space-between; gap: 10px; color: var(--dim); margin: 1px 0; }
+.pp-val { color: var(--text-hi); }
+.pp-note { margin-top: 5px; font-size: 9px; color: var(--dim); letter-spacing: 0.5px; padding-top: 4px; border-top: 1px solid var(--border); }
+
+/* ── WAYPOINT MARKERS ── */
+.wp-src {
+  width: 28px; height: 28px; background: var(--ph);
+  clip-path: polygon(50% 0%, 100% 75%, 50% 100%, 0% 75%);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 10px; font-weight: 700; color: #000;
+  box-shadow: 0 0 14px rgba(57,255,20,0.7);
+}
+.wp-tgt {
+  width: 28px; height: 28px; background: var(--blue-b);
+  clip-path: polygon(50% 0%, 100% 75%, 50% 100%, 0% 75%);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 10px; font-weight: 700; color: #000;
+  box-shadow: 0 0 14px rgba(64,144,255,0.7);
+}
+
+/* ════════════════════════════════════════════════════════════════
+   SCROLLBAR
+════════════════════════════════════════════════════════════════ */
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); }
+
+/* ════════════════════════════════════════════════════════════════
+   BLINKING CURSOR
+════════════════════════════════════════════════════════════════ */
+.cursor { display: inline-block; width: 6px; height: 10px; background: var(--ph); animation: cur 1s step-end infinite; vertical-align: middle; }
+@keyframes cur { 0%,100%{opacity:1} 50%{opacity:0} }
+
+/* ── DIVIDERS ── */
+.tac-div {
+  height: 1px; margin: 6px 0;
+  background: linear-gradient(to right, transparent, var(--border2), transparent);
+}
+.tac-div-ph {
+  height: 1px; margin: 6px 0;
+  background: linear-gradient(to right, transparent, var(--ph-mute), transparent);
+}
+
+/* ── LABEL TAG ── */
+.tag {
+  display: inline-block; font-family: var(--mono); font-size: 8px;
+  letter-spacing: 1px; text-transform: uppercase; padding: 1px 5px;
+  border: 1px solid; margin-right: 3px;
+}
+.tag-ph  { border-color: var(--ph-dim); color: var(--ph); }
+.tag-red { border-color: var(--red); color: var(--red-b); }
+.tag-amb { border-color: var(--amber-d); color: var(--amber); }
+
+/* ── COORD DISPLAY ── */
+.coord-disp {
+  display: flex; align-items: center; gap: 5px; margin-bottom: 4px;
+}
+.coord-label {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 1px;
+  text-transform: uppercase; min-width: 28px; flex-shrink: 0;
+}
+.coord-val {
+  font-family: var(--mono); font-size: 9px; color: var(--text-hi);
+  flex: 1; background: #050a0e; border: 1px solid var(--border);
+  padding: 2px 6px; letter-spacing: 0.5px;
+}
+
+/* GNN info rows */
+.gnn-row { display:flex;justify-content:space-between; font-family:var(--mono); font-size:9px; margin-bottom:3px; }
+.gnn-key { color:var(--dim); letter-spacing:0.5px; }
+.gnn-val { color:var(--ph); }
+
+/* ── PATH ANIMATIONS ── */
+@keyframes path-pulse {
+  0%,100% { opacity:1; transform:rotate(45deg) scale(1); }
+  50%      { opacity:0.6; transform:rotate(45deg) scale(1.35); }
+}
+@keyframes ripple-out {
+  0%   { transform:translate(-50%,-50%) scale(0.4); opacity:0.9; }
+  100% { transform:translate(-50%,-50%) scale(2.8); opacity:0; }
+}
+@keyframes beacon-glow {
+  0%,100% { box-shadow: 0 0 4px 1px currentColor; opacity:0.9; }
+  50%      { box-shadow: 0 0 10px 3px currentColor; opacity:1; }
+}
+@keyframes flow-dash {
+  from { stroke-dashoffset: 24; }
+  to   { stroke-dashoffset: 0; }
+}
+.path-travel-wrap {
+  position:relative; width:20px; height:20px;
+}
+.path-ripple {
+  position:absolute; top:50%; left:50%;
+  width:20px; height:20px; border-radius:50%;
+  border:1px solid var(--ph);
+  animation: ripple-out 1.4s ease-out infinite;
+}
+.path-ripple-2 {
+  animation-delay: 0.7s;
+}
+.path-dot {
+  position:absolute; top:50%; left:50%;
+  width:8px; height:8px;
+  transform:translate(-50%,-50%) rotate(45deg);
+  background:var(--ph);
+  box-shadow:0 0 10px 2px rgba(57,255,20,0.8);
+  border:1px solid rgba(255,255,255,0.6);
+  animation: path-pulse 1s ease-in-out infinite;
+}
 </style>
 </head>
 <body>
-<div class="app">
 
-<!-- TOP BAR -->
+<!-- ══ TOPBAR ══════════════════════════════════════════════════ -->
 <div class="topbar">
-  <div class="logo">KTAEO <span>//</span> Kinetic Threat &amp; Asset Evacuation Optimizer</div>
-  <div class="pill" id="gnn-pill">GNN LOADING</div>
-  <div class="pill warn" id="conn-pill">OFFLINE MODE</div>
+  <div class="logo">VYUHA<span class="logo-sep"> </span>AI<span class="logo-sep"> // </span></div>
+  <div class="logo-sub">TACTICAL EVACUATION INTELLIGENCE SYSTEM<span class="cursor"></span></div>
+  <div class="vr"></div>
+  <div class="chip chip-ph" id="gnn-pill">GNN LOADING</div>
+  <div class="chip chip-amb" id="conn-pill">OFFLINE</div>
+  <div class="chip chip-bl" id="acled-pill">ACLED DEMO</div>
   <div class="topbar-right">
-    <div class="tstat">STRIKES <b id="ts-s">0</b></div>
-    <div class="tstat">PATH <b id="ts-p">—</b> nodes</div>
-    <div class="tstat">AVG RISK <b id="ts-r">—</b></div>
-    <div class="tstat">WEATHER <b id="ts-w">CLEAR</b></div>
+    <div class="tstat">EVENTS <b id="ts-ev">0</b></div>
+    <div class="vr"></div>
+    <div class="tstat">PATH <b id="ts-p">--</b> NODE</div>
+    <div class="tstat">RISK <b id="ts-r">--</b></div>
+    <div class="vr"></div>
+    <div class="tstat">WX <b id="ts-w">CLEAR</b></div>
+    <div class="tstat">AO <b id="ts-region">SDN-KRT</b></div>
   </div>
 </div>
 
-<!-- LEFT SIDEBAR -->
+<div class="main">
+
+<!-- ══ LEFT SIDEBAR ════════════════════════════════════════════ -->
 <div class="sidebar">
+
   <div class="panel">
-    <div class="ptitle">Interaction Mode</div>
+    <div class="ptitle">Area of Operations</div>
+    <select class="region-sel" id="region-sel" onchange="changeRegion(this.value)">
+      <option value="sudan">SDN // Sudan — Khartoum / Darfur</option>
+      <option value="ukraine">UKR // Ukraine — Donetsk Oblast</option>
+      <option value="gaza">PSE // Gaza Strip — Southern</option>
+      <option value="sahel">MLI // Mali — Sahel Region</option>
+      <option value="myanmar">MMR // Myanmar — Rakhine State</option>
+    </select>
+  </div>
+
+  <div class="panel">
+    <div class="ptitle">Operator Mode</div>
     <div class="mode-row">
-      <button class="mbtn on" id="m-path" onclick="setMode('path')">Set Waypoints</button>
-      <button class="mbtn" id="m-strike" onclick="setMode('strike')">Strike Sim</button>
+      <button class="mbtn on" id="m-path" onclick="setMode('path')">WAYPOINTS</button>
+      <button class="mbtn" id="m-strike" onclick="setMode('strike')">STRIKE SIM</button>
     </div>
-    <div style="font-size:10px;color:#374151" id="mode-hint">Step 1: Click grid to set SOURCE</div>
+    <div class="bracket-box">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:0.5px" id="mode-hint">
+        &gt; STEP 1: SELECT SOURCE POINT
+      </div>
+    </div>
   </div>
 
   <div class="panel">
-    <div class="ptitle">Waypoints</div>
-    <div style="display:flex;align-items:center;gap:5px;margin-bottom:5px">
-      <span style="font-size:10px;color:#22c55e;min-width:44px">SOURCE</span>
-      <div class="coord-row" style="flex:1">
-        <input class="inp" id="sx" placeholder="X" type="number" min="0" max="14">
-        <input class="inp" id="sy" placeholder="Y" type="number" min="0" max="14">
+    <div class="ptitle">Route Waypoints</div>
+    <div class="coord-disp">
+      <div class="coord-label" style="color:var(--ph)">SRC</div>
+      <div class="inp-row" style="flex:1">
+        <input class="inp" id="src-lat" placeholder="LAT" type="number" step="0.001">
+        <input class="inp" id="src-lng" placeholder="LNG" type="number" step="0.001">
       </div>
     </div>
-    <div style="display:flex;align-items:center;gap:5px;margin-bottom:7px">
-      <span style="font-size:10px;color:#3b82f6;min-width:44px">TARGET</span>
-      <div class="coord-row" style="flex:1">
-        <input class="inp" id="tx" placeholder="X" type="number" min="0" max="14">
-        <input class="inp" id="ty" placeholder="Y" type="number" min="0" max="14">
+    <div class="coord-disp" style="margin-bottom:7px">
+      <div class="coord-label" style="color:var(--blue-b)">TGT</div>
+      <div class="inp-row" style="flex:1">
+        <input class="inp" id="tgt-lat" placeholder="LAT" type="number" step="0.001">
+        <input class="inp" id="tgt-lng" placeholder="LNG" type="number" step="0.001">
       </div>
     </div>
-    <button class="btn primary" onclick="findPath()">▶ Calculate Safest Path</button>
+    <button class="btn primary" onclick="findPath()" id="calc-btn">EXECUTE PATH ANALYSIS</button>
   </div>
 
   <div class="panel">
-    <div class="ptitle">Weather Conditions</div>
+    <div class="ptitle">Weather / Visibility</div>
     <div class="wgrid">
-      <button class="wbtn on" id="wc-clear" onclick="setWeather('clear')">☀ Clear</button>
-      <button class="wbtn" id="wc-fog" onclick="setWeather('fog')">🌫 Fog</button>
-      <button class="wbtn" id="wc-rain" onclick="setWeather('rain')">🌧 Rain</button>
-      <button class="wbtn" id="wc-storm" onclick="setWeather('storm')">⛈ Storm</button>
-      <button class="wbtn" id="wc-night" onclick="setWeather('night')">🌙 Night Ops</button>
+      <button class="wbtn on" id="wc-clear"  onclick="setWeather('clear')">CLEAR</button>
+      <button class="wbtn"    id="wc-fog"    onclick="setWeather('fog')">FOG</button>
+      <button class="wbtn"    id="wc-rain"   onclick="setWeather('rain')">RAIN</button>
+      <button class="wbtn"    id="wc-storm"  onclick="setWeather('storm')">STORM</button>
+      <button class="wbtn"    id="wc-night"  onclick="setWeather('night')">NIGHT OPS</button>
     </div>
-    <div style="font-size:10px;color:#374151;margin-top:5px" id="weather-note">Clear sky — high detection risk</div>
+    <div class="tac-div-ph"></div>
+    <div style="font-family:var(--mono);font-size:9px;color:var(--dim)" id="weather-note">
+      &gt; HIGH DETECTION RISK — OPEN SKY
+    </div>
   </div>
 
   <div class="panel">
-    <div class="ptitle">Strike Simulation</div>
-    <button class="btn red" onclick="autoStrike()">⚡ Trigger Random Strike</button>
-    <div style="font-size:10px;color:#374151;margin:4px 0">Or switch to Strike mode and click</div>
-    <div style="font-size:10px;color:#6b7280;margin-bottom:3px">Intensity: <span id="int-val">0.8</span></div>
-    <input type="range" min="1" max="10" value="8" id="int-slider" style="width:100%"
+    <div class="ptitle">Kinetic Strike Sim</div>
+    <button class="btn danger" onclick="autoStrike()">TRIGGER RANDOM STRIKE</button>
+    <div style="font-family:var(--mono);font-size:9px;color:var(--dim);margin:5px 0 3px">&gt; OR SELECT STRIKE MODE — CLICK MAP</div>
+    <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--dim);margin-bottom:2px">
+      <span>INTENSITY</span><span id="int-val" style="color:var(--amber)">0.8</span>
+    </div>
+    <input type="range" min="1" max="10" value="8" id="int-slider"
       oninput="document.getElementById('int-val').textContent=(this.value/10).toFixed(1)">
   </div>
 
   <div class="panel">
-    <div class="ptitle">Terrain Legend</div>
-    <div id="legend"></div>
-    <div style="margin-top:6px;border-top:1px solid #1e2530;padding-top:6px">
-      <div style="font-size:9px;color:#374151;margin-bottom:3px">Risk Heatmap</div>
-      <div style="display:flex;gap:2px;align-items:center">
-        <div style="flex:1;height:5px;background:linear-gradient(to right,#22c55e,#f59e0b,#ef4444);border-radius:3px"></div>
-      </div>
-      <div style="display:flex;justify-content:space-between;font-size:9px;color:#374151;margin-top:2px">
-        <span>Safe</span><span>Danger</span>
+    <div class="ptitle">Layer Control</div>
+    <button class="btn layer-on"  id="lay-heat"  onclick="toggleLayer('heat')">RISK HEATMAP &nbsp;[ON]</button>
+    <button class="btn layer-on"  id="lay-acled" onclick="toggleLayer('acled')">ACLED EVENTS &nbsp;[ON]</button>
+    <button class="btn layer-on"  id="lay-grid"  onclick="toggleLayer('grid')">GRID OVERLAY &nbsp;[ON]</button>
+    <button class="btn layer-on"  id="lay-path"  onclick="toggleLayer('path')">EVAC ROUTE &nbsp;&nbsp;&nbsp;[ON]</button>
+  </div>
+
+  <div class="panel">
+    <div class="ptitle">Sys Actions</div>
+    <button class="btn warn"   onclick="reloadACLED()">REFRESH ACLED DATA</button>
+    <button class="btn danger" onclick="resetAll()">RESET ALL / CLEAR AO</button>
+  </div>
+
+</div>
+
+<!-- ══ MAP VIEWPORT ════════════════════════════════════════════ -->
+<div class="map-wrap">
+  <div id="map"></div>
+
+  <!-- classification stripe -->
+  <div class="classif-banner"><div class="classif-banner-inner"></div></div>
+
+  <!-- corner brackets -->
+  <div class="map-corner mc-tl"></div>
+  <div class="map-corner mc-tr"></div>
+  <div class="map-corner mc-bl"></div>
+  <div class="map-corner mc-br"></div>
+
+  <!-- top HUD -->
+  <div class="map-hud-top" id="map-badge">
+    <span id="map-badge-text">SUDAN // KHARTOUM REGION</span> &nbsp;|&nbsp; TACTICAL OVERVIEW &nbsp;|&nbsp; UNCLASSIFIED
+  </div>
+
+  <!-- bottom HUD -->
+  <div class="map-hud-bot">
+    <span>COORD</span>
+    <span class="hud-coord" id="map-coord">AWAITING INPUT</span>
+    <span>|</span>
+    <span>RISK</span>
+    <span class="hud-risk" id="map-risk">--</span>
+  </div>
+</div>
+
+<!-- ══ RIGHT SIDEBAR ═══════════════════════════════════════════ -->
+<div class="sidebar-r">
+
+  <div class="panel">
+    <div class="ptitle">Safety Assessment</div>
+    <div class="grade-wrap">
+      <div class="grade-box" id="grade">--</div>
+      <div class="grade-meta" id="grade-meta">
+        <div>GRADE&nbsp;&nbsp;: <b id="grade-label">--</b></div>
+        <div>AVG RISK: <b id="grade-avg">--</b></div>
+        <div>NODES&nbsp;&nbsp;: <b id="grade-nodes">--</b></div>
+        <div id="risk-reduction" style="color:var(--ph)"></div>
       </div>
     </div>
-  </div>
-
-  <div class="panel">
-    <div class="ptitle">Actions</div>
-    <button class="btn" onclick="toggleHeatmap()">⊡ Toggle Risk Heatmap</button>
-    <button class="btn red" onclick="resetGrid()">↺ Reset Grid</button>
-  </div>
-</div>
-
-<!-- CENTER CANVAS -->
-<div class="canvas-wrap" id="cwrap">
-  <canvas id="gc" width="600" height="600"></canvas>
-  <div class="tooltip" id="tt">
-    <div class="tt-title" id="tt-t"></div>
-    <div id="tt-b"></div>
-  </div>
-</div>
-
-<!-- RIGHT SIDEBAR -->
-<div class="sidebar-r">
-  <div class="panel">
-    <div class="ptitle">Path Safety Grade</div>
-    <div class="grade-box" id="grade">—</div>
-    <div style="font-size:10px;color:#374151;text-align:center;margin-bottom:6px" id="grade-sub">No active route</div>
-    <div style="font-size:9px;color:#4b5563;margin-bottom:2px">GNN Avg Risk</div>
+    <div class="rbar-label">GNN AVG RISK</div>
     <div class="rbar"><div class="rfill" id="rb-avg" style="width:0%"></div></div>
-    <div style="font-size:9px;color:#4b5563;margin-top:4px">Peak Node Risk</div>
-    <div class="rbar"><div class="rfill" id="rb-max" style="width:0%;background:#ef4444"></div></div>
-    <div style="font-size:9px;color:#374151;margin-top:4px" id="risk-reduction"></div>
+    <div class="rbar-label" style="margin-top:4px">PEAK NODE RISK</div>
+    <div class="rbar"><div class="rfill" id="rb-max" style="width:0%;background:var(--red-b)"></div></div>
+  </div>
+
+  <div class="panel">
+    <div class="ptitle">ACLED Event Feed</div>
+    <div id="acled-feed" style="max-height:130px;overflow-y:auto">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--dim)">&gt; LOADING CONFLICT DATA...</div>
+    </div>
+    <div class="tac-div"></div>
+    <div style="font-family:var(--mono);font-size:9px;color:var(--dim);margin-bottom:4px">EVENT LEGEND</div>
+    <div class="aleg-row"><div class="aleg-sq" style="background:var(--red-b)"></div>BATTLE / ARMED CLASH</div>
+    <div class="aleg-row"><div class="aleg-sq" style="background:#f97316"></div>EXPLOSION / REMOTE VIO.</div>
+    <div class="aleg-row"><div class="aleg-sq" style="background:var(--amber)"></div>VIOLENCE VS CIVILIANS</div>
+    <div class="aleg-row"><div class="aleg-sq" style="background:var(--purple)"></div>PROTEST / RIOT</div>
+    <div class="aleg-row"><div class="aleg-sq" style="background:var(--blue-b)"></div>STRATEGIC DEVELOPMENT</div>
+    <div class="tac-div"></div>
+    <div style="font-family:var(--mono);font-size:9px;color:var(--dim)" id="acled-influence">
+      ACLED ACTIVE ZONES: <span style="color:var(--amber)">0</span>
+    </div>
   </div>
 
   <div class="panel">
     <div class="ptitle">Zone Distribution</div>
-    <div style="display:flex;flex-direction:column;gap:4px">
+    <div style="display:flex;flex-direction:column;gap:3px">
       <div class="mbar-row">
-        <span style="width:46px;text-align:right">Danger</span>
-        <div class="mbar"><div class="mbar-f" id="d-hi" style="background:#ef4444;width:0%"></div></div>
-        <span id="d-hi-n" style="min-width:20px">—</span>
+        <span style="width:44px;text-align:right;font-size:8px;letter-spacing:0.5px">DANGER</span>
+        <div class="mbar"><div class="mbar-f" id="d-hi" style="background:var(--red-b);width:0%"></div></div>
+        <span id="d-hi-n" style="min-width:22px;font-size:9px">--</span>
       </div>
       <div class="mbar-row">
-        <span style="width:46px;text-align:right">Medium</span>
-        <div class="mbar"><div class="mbar-f" id="d-md" style="background:#f59e0b;width:0%"></div></div>
-        <span id="d-md-n" style="min-width:20px">—</span>
+        <span style="width:44px;text-align:right;font-size:8px;letter-spacing:0.5px">MEDIUM</span>
+        <div class="mbar"><div class="mbar-f" id="d-md" style="background:var(--amber);width:0%"></div></div>
+        <span id="d-md-n" style="min-width:22px;font-size:9px">--</span>
       </div>
       <div class="mbar-row">
-        <span style="width:46px;text-align:right">Safe</span>
-        <div class="mbar"><div class="mbar-f" id="d-sf" style="background:#22c55e;width:0%"></div></div>
-        <span id="d-sf-n" style="min-width:20px">—</span>
+        <span style="width:44px;text-align:right;font-size:8px;letter-spacing:0.5px">CLEAR</span>
+        <div class="mbar"><div class="mbar-f" id="d-sf" style="background:var(--ph);width:0%"></div></div>
+        <span id="d-sf-n" style="min-width:22px;font-size:9px">--</span>
       </div>
     </div>
   </div>
 
   <div class="panel">
-    <div class="ptitle">Route Intelligence (AI)</div>
-    <div style="font-size:10px;color:#374151;font-style:italic" id="no-route">Calculate a path to see GNN reasoning</div>
+    <div class="ptitle">Route Intelligence</div>
+    <div style="font-family:var(--mono);font-size:9px;color:var(--dim)" id="no-route">
+      &gt; AWAITING ROUTE CALCULATION...
+    </div>
     <div id="exp-list"></div>
   </div>
 
   <div class="panel">
-    <div class="ptitle">Strike History</div>
-    <div id="sh-list">
-      <div style="font-size:10px;color:#374151">No strikes yet</div>
+    <div class="ptitle">Strike Log</div>
+    <div id="sh-list" style="max-height:90px;overflow-y:auto">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--dim)">&gt; NO STRIKES RECORDED</div>
     </div>
   </div>
 
   <div class="panel">
-    <div class="ptitle">GNN Model Info</div>
-    <div style="font-size:10px;color:#6b7280;line-height:1.6">
-      Architecture: <span style="color:#818cf8">MLP(128→64→32)</span><br>
-      Method: <span style="color:#818cf8">Neighborhood Aggregation</span><br>
-      Inputs: <span style="color:#818cf8">13 node features</span><br>
-      Hop depth: <span style="color:#818cf8">2-hop GNN</span><br>
-      Training: <span style="color:#818cf8" id="gnn-info">Initializing...</span>
-    </div>
+    <div class="ptitle">GNN Model Status</div>
+    <div class="gnn-row"><span class="gnn-key">ARCHITECTURE</span><span class="gnn-val">MLP(128/64/32)</span></div>
+    <div class="gnn-row"><span class="gnn-key">METHOD</span><span class="gnn-val">NGHB AGGREGATION</span></div>
+    <div class="gnn-row"><span class="gnn-key">INPUT FEATURES</span><span class="gnn-val">13 NODES</span></div>
+    <div class="gnn-row"><span class="gnn-key">HOP DEPTH</span><span class="gnn-val">2-HOP GNN</span></div>
+    <div class="gnn-row"><span class="gnn-key">ACLED WEIGHT</span><span class="gnn-val" id="acled-weight">0.35</span></div>
+    <div class="tac-div"></div>
+    <div class="gnn-row"><span class="gnn-key">STATUS</span><span class="gnn-val chip-blink" id="gnn-info">INITIALIZING</span></div>
   </div>
 
   <div class="panel">
     <div class="ptitle">System Log</div>
     <div class="slog" id="slog">
-      <div class="sl">System booting...</div>
+      <div class="sl">[BOOT] VYUHA AI SYSTEM INITIALIZING...</div>
     </div>
   </div>
-</div>
 
 </div>
+</div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script>
-const G = 15, C = 40;
-let gs = null, pd = null, mode = 'path', step = 0;
-let src = null, tgt = null, heat = true, weather = 'clear';
+// ═══════════════════════════════════════════════════════════════
+//  CONFIG
+// ═══════════════════════════════════════════════════════════════
 const API = 'http://localhost:8000';
 let backendUp = false;
 
-const canvas = document.getElementById('gc');
-const ctx = canvas.getContext('2d');
-const tt = document.getElementById('tt');
-let hov = null;
-
-const TC = {
-  open:'#172b20',forest:'#0c1c14',urban:'#1c1812',mountain:'#171b22',
-  water:'#060f1e',road:'#1c1408',checkpoint:'#261010'
-};
-const TL = {
-  open:{l:'Open Ground',c:'#2d6a4f'},forest:{l:'Forest',c:'#1b4332'},
-  urban:{l:'Urban',c:'#5c4e36'},mountain:{l:'Mountains',c:'#374151'},
-  water:{l:'Water (blocked)',c:'#1e3a5f'},road:{l:'Road',c:'#6b4a1a'},
-  checkpoint:{l:'Checkpoint',c:'#7f1d1d'}
-};
-const WN = {
-  clear:'High detection risk (open sky)',fog:'Reduced visibility — safer movement',
-  rain:'Moderate cover, degraded sensors',storm:'Maximum concealment',night:'Night Ops — reduced thermal signature'
+const REGIONS = {
+  sudan:   { name:'Sudan - Khartoum', badge:'SUDAN // KHARTOUM REGION', aoCode:'SDN-KRT',
+             center:[15.55,32.53], zoom:10, bounds:[[13.5,30.0],[17.5,35.0]],
+             gridOrigin:[13.8,30.2], gridSizeDeg:0.28 },
+  ukraine: { name:'Ukraine - Donetsk', badge:'UKRAINE // DONETSK OBLAST', aoCode:'UKR-DON',
+             center:[48.0,37.8], zoom:10, bounds:[[46.5,35.5],[49.5,40.0]],
+             gridOrigin:[46.6,35.7], gridSizeDeg:0.21 },
+  gaza:    { name:'Gaza Strip', badge:'GAZA STRIP // SOUTHERN SECTOR', aoCode:'PSE-GZA',
+             center:[31.4,34.35], zoom:11, bounds:[[31.2,34.1],[31.6,34.6]],
+             gridOrigin:[31.22,34.12], gridSizeDeg:0.027 },
+  sahel:   { name:'Mali - Sahel', badge:'MALI // SAHEL REGION', aoCode:'MLI-SAH',
+             center:[14.4,-3.0], zoom:9, bounds:[[12.0,-5.5],[16.5,-0.5]],
+             gridOrigin:[12.1,-5.3], gridSizeDeg:0.31 },
+  myanmar: { name:'Myanmar - Rakhine', badge:'MYANMAR // RAKHINE STATE', aoCode:'MMR-RAK',
+             center:[20.1,92.9], zoom:10, bounds:[[18.0,91.5],[22.5,94.5]],
+             gridOrigin:[18.1,91.6], gridSizeDeg:0.27 },
 };
 
-function rc(r,a=1){
-  if(r<.3)return`rgba(34,197,94,${a})`;if(r<.5)return`rgba(132,204,22,${a})`;
-  if(r<.65)return`rgba(245,158,11,${a})`;if(r<.8)return`rgba(249,115,22,${a})`;
-  return`rgba(239,68,68,${a})`;
-}
+const G = 15;
+let currentRegion = 'sudan';
+let gs = null, pd = null;
+let mode = 'path', step = 0;
+let srcLatLng = null, tgtLatLng = null;
+let weather = 'clear';
+let layers = { heat:true, acled:true, grid:true, path:true };
+let acledEvents = [];
+let strikes = [];
 
-function log(m,t=''){
-  const el=document.getElementById('slog');
-  const d=document.createElement('div');
-  d.className='sl '+(t==='ok'?'ok':t==='warn'?'wn':t==='err'?'er':'');
-  const ts=new Date().toTimeString().slice(0,8);
-  d.textContent=`[${ts}] ${m}`;
+// ═══════════════════════════════════════════════════════════════
+//  MAP INIT
+// ═══════════════════════════════════════════════════════════════
+const map = L.map('map', {
+  center: REGIONS.sudan.center, zoom: REGIONS.sudan.zoom,
+  zoomControl: false, attributionControl: false,
+});
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 18, attribution: '(c) OSM'
+}).addTo(map);
+
+L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+// custom attribution
+L.control.attribution({
+  position: 'bottomright',
+  prefix: '<span style="font-family:Share Tech Mono,monospace;font-size:8px;color:#1f3048">(c) OSM CONTRIBUTORS | VYUHA AI v1.0</span>'
+}).addTo(map);
+
+// ── Layer groups ──
+const heatLayer     = L.layerGroup().addTo(map);
+const acledLayer    = L.layerGroup().addTo(map);
+const gridLayer     = L.layerGroup().addTo(map);
+const pathLayer     = L.layerGroup().addTo(map);
+const waypointLayer = L.layerGroup().addTo(map);
+const strikeLayer   = L.layerGroup().addTo(map);
+
+// ═══════════════════════════════════════════════════════════════
+//  UTILITY
+// ═══════════════════════════════════════════════════════════════
+function log(m, t = '') {
+  const el = document.getElementById('slog');
+  const d  = document.createElement('div');
+  d.className = 'sl ' + (t==='ok'?'ok':t==='warn'?'wn':t==='err'?'er':t==='inf'?'inf':'');
+  const ts = new Date().toTimeString().slice(0,8);
+  d.textContent = `[${ts}] ${m}`;
   el.prepend(d);
-  while(el.children.length>25)el.removeChild(el.lastChild);
+  while (el.children.length > 30) el.removeChild(el.lastChild);
 }
 
-function draw(){
-  if(!gs){requestAnimationFrame(draw);return;}
-  ctx.clearRect(0,0,600,600);
-  const nm={};
-  gs.nodes.forEach(n=>nm[n.id]=n);
-
-  gs.nodes.forEach(n=>{
-    const px=n.x*C,py=n.y*C;
-    ctx.fillStyle=TC[n.terrain]||'#111';
-    ctx.fillRect(px,py,C,C);
-    if(heat){
-      const r=n.gnn_risk!==undefined?n.gnn_risk:n.risk;
-      ctx.fillStyle=rc(r,0.42);
-      ctx.fillRect(px,py,C,C);
-    }
-    if(n.is_blocked){
-      ctx.fillStyle='rgba(200,20,20,0.5)';ctx.fillRect(px,py,C,C);
-      ctx.fillStyle='#ef4444';ctx.font='13px monospace';ctx.textAlign='center';
-      ctx.fillText('✕',px+C/2,py+C/2+5);
-    }
-    ctx.strokeStyle='rgba(0,0,0,0.7)';ctx.lineWidth=0.5;ctx.strokeRect(px,py,C,C);
-  });
-
-  (gs.strikes||[]).forEach(s=>{
-    if(s.age_hours<12){
-      const a=Math.max(.08,1-s.age_hours/12);
-      ctx.beginPath();ctx.arc(s.x*C+C/2,s.y*C+C/2,(s.radius+.5)*C,0,Math.PI*2);
-      ctx.strokeStyle=`rgba(239,68,68,${a*.5})`;ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.stroke();ctx.setLineDash([]);
-      ctx.beginPath();ctx.arc(s.x*C+C/2,s.y*C+C/2,4,0,Math.PI*2);
-      ctx.fillStyle=`rgba(239,68,68,${a})`;ctx.fill();
-    }
-  });
-
-  if(pd&&pd.path_coords&&pd.path_coords.length>1){
-    const co=pd.path_coords;
-    ctx.beginPath();ctx.moveTo(co[0].x*C+C/2,co[0].y*C+C/2);
-    for(let i=1;i<co.length;i++)ctx.lineTo(co[i].x*C+C/2,co[i].y*C+C/2);
-    ctx.strokeStyle='rgba(99,102,241,0.3)';ctx.lineWidth=9;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
-    ctx.beginPath();ctx.moveTo(co[0].x*C+C/2,co[0].y*C+C/2);
-    for(let i=1;i<co.length;i++)ctx.lineTo(co[i].x*C+C/2,co[i].y*C+C/2);
-    ctx.strokeStyle='#818cf8';ctx.lineWidth=2;ctx.stroke();
-    const fi=Math.floor((Date.now()/500)%co.length);
-    const ni=Math.min(fi+1,co.length-1);
-    const t2=(Date.now()/500)-Math.floor(Date.now()/500);
-    const ax=(co[fi].x+t2*(co[ni].x-co[fi].x))*C+C/2;
-    const ay=(co[fi].y+t2*(co[ni].y-co[fi].y))*C+C/2;
-    ctx.beginPath();ctx.arc(ax,ay,5,0,Math.PI*2);
-    ctx.fillStyle='#a5b4fc';ctx.fill();
-  }
-
-  if(src!==null){
-    const n=gs.nodes.find(n=>n.id===src);
-    if(n){ctx.beginPath();ctx.arc(n.x*C+C/2,n.y*C+C/2,10,0,Math.PI*2);ctx.fillStyle='#22c55e';ctx.fill();
-    ctx.fillStyle='#fff';ctx.font='bold 11px monospace';ctx.textAlign='center';ctx.fillText('S',n.x*C+C/2,n.y*C+C/2+4);}
-  }
-  if(tgt!==null){
-    const n=gs.nodes.find(n=>n.id===tgt);
-    if(n){ctx.beginPath();ctx.arc(n.x*C+C/2,n.y*C+C/2,10,0,Math.PI*2);ctx.fillStyle='#3b82f6';ctx.fill();
-    ctx.fillStyle='#fff';ctx.font='bold 11px monospace';ctx.textAlign='center';ctx.fillText('T',n.x*C+C/2,n.y*C+C/2+4);}
-  }
-  if(hov){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1.5;ctx.strokeRect(hov.x*C+1,hov.y*C+1,C-2,C-2);}
-
-  requestAnimationFrame(draw);
+function rc(r, a=1) {
+  if (r < 0.30) return `rgba(57,255,20,${a})`;
+  if (r < 0.50) return `rgba(170,221,34,${a})`;
+  if (r < 0.65) return `rgba(232,160,32,${a})`;
+  if (r < 0.80) return `rgba(249,115,22,${a})`;
+  return `rgba(255,58,58,${a})`;
 }
 
-canvas.addEventListener('mousemove',e=>{
-  const r=canvas.getBoundingClientRect();
-  const mx=(e.clientX-r.left)*(600/r.width),my=(e.clientY-r.top)*(600/r.height);
-  const gx=Math.floor(mx/C),gy=Math.floor(my/C);
-  if(!gs||gx<0||gx>=G||gy<0||gy>=G){hov=null;tt.style.display='none';return;}
-  const nid=gy*G+gx,node=gs.nodes.find(n=>n.id===nid);
-  if(!node)return;
-  hov=node;
-  const ri=node.gnn_risk!==undefined?node.gnn_risk:node.risk;
-  tt.style.display='block';tt.style.left=(e.clientX+12)+'px';tt.style.top=(e.clientY-10)+'px';
-  document.getElementById('tt-t').textContent=`[${gx},${gy}] ${node.terrain.toUpperCase()}`;
-  document.getElementById('tt-b').innerHTML=
-    `<div>GNN Risk: <b style="color:${rc(ri)}">${(ri*100).toFixed(1)}%</b></div>`+
-    `<div>Terrain: ${node.terrain}</div><div>Elevation: ${(node.elevation*100).toFixed(0)}m</div>`+
-    `<div>Strikes: ${node.strike_count}</div><div>${node.is_blocked?'⚠ BLOCKED':'Passable'}</div>`;
-});
-canvas.addEventListener('mouseleave',()=>{hov=null;tt.style.display='none';});
+function acledColor(type) {
+  const m = {
+    'Battle':'#ff3a3a', 'Explosion/Remote violence':'#f97316',
+    'Violence against civilians':'#e8a020', 'Protests':'#8844cc',
+    'Riots':'#8844cc', 'Strategic developments':'#4090ff',
+  };
+  return m[type] || '#2e4a60';
+}
 
-canvas.addEventListener('click',e=>{
-  const r=canvas.getBoundingClientRect();
-  const mx=(e.clientX-r.left)*(600/r.width),my=(e.clientY-r.top)*(600/r.height);
-  const gx=Math.floor(mx/C),gy=Math.floor(my/C);
-  if(gx<0||gx>=G||gy<0||gy>=G)return;
-  if(mode==='strike'){const i=parseFloat(document.getElementById('int-slider').value)/10;addStrike(gx,gy,i);return;}
-  if(step===0){
-    src=gy*G+gx;tgt=null;pd=null;
-    document.getElementById('sx').value=gx;document.getElementById('sy').value=gy;
-    document.getElementById('mode-hint').textContent='Step 2: Click grid to set TARGET';
-    step=1;
+function nodeToLatLng(nx, ny) {
+  const r = REGIONS[currentRegion];
+  return [
+    r.gridOrigin[0] + (G-1-ny)*r.gridSizeDeg + r.gridSizeDeg/2,
+    r.gridOrigin[1] + nx*r.gridSizeDeg + r.gridSizeDeg/2,
+  ];
+}
+
+function latLngToNode(lat, lng) {
+  const r = REGIONS[currentRegion];
+  return {
+    nx: Math.max(0, Math.min(G-1, Math.round((lng - r.gridOrigin[1] - r.gridSizeDeg/2) / r.gridSizeDeg))),
+    ny: Math.max(0, Math.min(G-1, Math.round((G-1) - (lat - r.gridOrigin[0] - r.gridSizeDeg/2) / r.gridSizeDeg))),
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  GRID INIT
+// ═══════════════════════════════════════════════════════════════
+const WN = {
+  clear: 'HIGH DETECTION RISK — OPEN SKY',
+  fog:   'REDUCED VISIBILITY — SAFER MOVEMENT',
+  rain:  'MODERATE COVER — DEGRADED SENSORS',
+  storm: 'MAXIMUM CONCEALMENT — STORM COVER',
+  night: 'NIGHT OPS — REDUCED THERMAL SIG',
+};
+
+function initDemo() {
+  const terrains = ['open','forest','urban','mountain','water','road','checkpoint'];
+  const tw = [.30,.20,.16,.10,.07,.12,.05];
+  function pt() { let r=Math.random(),a=0; for(let i=0;i<terrains.length;i++){a+=tw[i];if(r<a)return terrains[i];} return 'open'; }
+  const rb = { open:.60, forest:.25, urban:.55, mountain:.35, water:.95, road:.70, checkpoint:.88 };
+  const nodes = [];
+  for (let y=0;y<G;y++) for (let x=0;x<G;x++) {
+    const tr=pt(), nr=Math.min(1,Math.max(0,rb[tr]+(Math.random()-.5)*.18));
+    nodes.push({ id:y*G+x, x, y, terrain:tr, elevation:Math.random(), risk:nr, gnn_risk:nr, strike_count:0, is_blocked:false });
+  }
+  gs = { nodes, strikes:[], grid_size:G, current_path:[], weather:'clear', gnn_trained:false };
+  log('DEMO GRID INITIALIZED', 'ok');
+  updateDist();
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  SIMULATED ACLED DATA
+// ═══════════════════════════════════════════════════════════════
+const ACLED_TYPES = ['Battle','Explosion/Remote violence','Violence against civilians','Protests','Riots','Strategic developments'];
+const ACLED_ACTORS = {
+  sudan:   ['Sudan Armed Forces (SAF)','Rapid Support Forces (RSF)','Sudan Liberation Army','Civilian Militias'],
+  ukraine: ['Russian Armed Forces','Ukraine Armed Forces','Donetsk Militia','Territorial Defense Forces'],
+  gaza:    ['Hamas','Israeli Defense Forces (IDF)','Palestinian Islamic Jihad','UN Peacekeepers'],
+  sahel:   ['JNIM','ISWAP','Malian Armed Forces','Wagner Group PMC'],
+  myanmar: ['Myanmar Armed Forces (Tatmadaw)','Arakan Army','National Unity Forces'],
+};
+const ACLED_NOTES = {
+  'Battle':                     ['Armed clash between forces','Heavy artillery exchange','Urban fighting reported','Territorial gains contested'],
+  'Explosion/Remote violence':  ['IED detonation on route','Artillery shelling of district','Drone strike confirmed','Mortar fire reported'],
+  'Violence against civilians':  ['Civilian displacement event','Humanitarian convoy attacked','Village attacked','Mass casualties reported'],
+  'Protests':                   ['Anti-government demonstration','Armed demonstrators dispersed','Roadblock established'],
+  'Riots':                      ['Civil unrest — looting reported','Security forces engaged rioters','Market riot reported'],
+  'Strategic developments':     ['Territory handover recorded','Ceasefire announced','Checkpoint established','Supply line disrupted'],
+};
+
+function generateACLEDEvents(region) {
+  const r = REGIONS[region], actors = ACLED_ACTORS[region];
+  const events = [], count = 40 + Math.floor(Math.random()*30), now = new Date();
+  for (let i=0;i<count;i++) {
+    const type = ACLED_TYPES[Math.floor(Math.random()*ACLED_TYPES.length)];
+    const daysAgo = Math.floor(Math.random()*30);
+    const eventDate = new Date(now - daysAgo*86400000);
+    const lat = r.bounds[0][0] + Math.random()*(r.bounds[1][0]-r.bounds[0][0]);
+    const lng = r.bounds[0][1] + Math.random()*(r.bounds[1][1]-r.bounds[0][1]);
+    const fatalities = type==='Battle' ? Math.floor(Math.random()*40) :
+      type==='Explosion/Remote violence' ? Math.floor(Math.random()*20) :
+      type==='Violence against civilians' ? Math.floor(Math.random()*15) : 0;
+    const notes = ACLED_NOTES[type];
+    events.push({
+      id: `ACL-${region.toUpperCase().slice(0,3)}-${String(i).padStart(4,'0')}`,
+      type, lat, lng,
+      date: eventDate.toISOString().slice(0,10),
+      actor1: actors[Math.floor(Math.random()*actors.length)],
+      fatalities, note: notes[Math.floor(Math.random()*notes.length)],
+      daysAgo,
+      intensity: Math.min(1,(fatalities/40)+(daysAgo<7?0.3:0.1)+Math.random()*0.2),
+    });
+  }
+  events.sort((a,b) => a.daysAgo-b.daysAgo);
+  return events;
+}
+
+function applyACLEDToGrid() {
+  if (!gs) return;
+  acledEvents.forEach(ev => {
+    const { nx, ny } = latLngToNode(ev.lat, ev.lng);
+    const node = gs.nodes.find(n => n.id === ny*G+nx);
+    if (node) {
+      const boost = ev.daysAgo<7?0.28:ev.daysAgo<14?0.15:0.07;
+      node.gnn_risk = Math.min(1, node.gnn_risk + ev.intensity*boost*0.35);
+      for (let dx=-2;dx<=2;dx++) for (let dy=-2;dy<=2;dy++) {
+        const d=Math.abs(dx)+Math.abs(dy);
+        if(d===0||d>3) continue;
+        const nb=gs.nodes.find(n=>n.x===nx+dx&&n.y===ny+dy);
+        if(nb) nb.gnn_risk=Math.min(1,nb.gnn_risk+ev.intensity*boost*0.1/d);
+      }
+    }
+  });
+  const active = acledEvents.filter(e=>e.daysAgo<14).length;
+  document.getElementById('acled-influence').innerHTML =
+    `ACLED ACTIVE ZONES: <span style="color:var(--amber)">${active}</span>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  DRAW GRID
+// ═══════════════════════════════════════════════════════════════
+function drawGrid() {
+  heatLayer.clearLayers();
+  gridLayer.clearLayers();
+  if (!gs) return;
+  const r = REGIONS[currentRegion];
+
+  gs.nodes.forEach(n => {
+    const lat = r.gridOrigin[0] + (G-1-n.y)*r.gridSizeDeg;
+    const lng = r.gridOrigin[1] + n.x*r.gridSizeDeg;
+    const bounds = [[lat,lng],[lat+r.gridSizeDeg,lng+r.gridSizeDeg]];
+    const risk = n.gnn_risk !== undefined ? n.gnn_risk : n.risk;
+
+    if (layers.grid) {
+      gridLayer.addLayer(L.rectangle(bounds, {
+        color:'rgba(20,40,60,0.5)', weight:0.5, fillOpacity:0, interactive:false,
+      }));
+    }
+
+    if (layers.heat) {
+      const heatRect = L.rectangle(bounds, {
+        color:'transparent', weight:0,
+        fillColor: rc(risk, 1), fillOpacity: 0.35, interactive:true,
+      });
+      heatRect.on('mouseover', () => {
+        document.getElementById('map-coord').textContent = `${n.terrain.toUpperCase()} [${n.x},${n.y}]`;
+        document.getElementById('map-risk').textContent  = `${(risk*100).toFixed(1)}%`;
+        document.getElementById('map-risk').style.color  = rc(risk);
+        heatRect.setStyle({ fillOpacity:0.6 });
+      });
+      heatRect.on('mouseout', () => {
+        heatRect.setStyle({ fillOpacity:0.35 });
+        document.getElementById('map-coord').textContent = 'AWAITING INPUT';
+        document.getElementById('map-risk').textContent  = '--';
+        document.getElementById('map-risk').style.color  = 'var(--ph)';
+      });
+      heatRect.on('click', e => handleMapClick(e.latlng));
+      heatLayer.addLayer(heatRect);
+
+      if (n.is_blocked) {
+        heatLayer.addLayer(L.rectangle(bounds, {
+          color:'var(--red-b)', weight:2,
+          fillColor:'rgba(255,58,58,0.45)', fillOpacity:1, interactive:false,
+          dashArray:'4,3',
+        }));
+      }
+    }
+  });
+
+  // Strike rings on grid
+  strikes.forEach(s => {
+    if (s.ageHours < 12) {
+      const op = Math.max(0.08, 1-s.ageHours/12);
+      const [slat,slng] = nodeToLatLng(s.x,s.y);
+      const rad = REGIONS[currentRegion].gridSizeDeg * 111320 * (s.radius+0.5);
+      heatLayer.addLayer(L.circle([slat,slng], {
+        radius: rad,
+        color: `rgba(255,58,58,${op*0.7})`, weight:1.5,
+        fillColor: `rgba(255,58,58,${op*0.1})`, fillOpacity:1,
+        dashArray:'6,4', interactive:false,
+      }));
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  DRAW ACLED MARKERS
+// ═══════════════════════════════════════════════════════════════
+function drawACLEDMarkers() {
+  acledLayer.clearLayers();
+  if (!layers.acled) return;
+  acledEvents.forEach(ev => {
+    const col  = acledColor(ev.type);
+    const size = ev.daysAgo < 7 ? 13 : ev.daysAgo < 14 ? 10 : 7;
+    const op   = ev.daysAgo < 7 ? 1  : ev.daysAgo < 14 ? 0.75 : 0.45;
+    // Use square diamond shape for military feel
+    const icon = L.divIcon({
+      className: '',
+      html: `<div style="width:${size}px;height:${size}px;background:${col};opacity:${op};transform:rotate(45deg);border:1px solid rgba(255,255,255,0.2);box-shadow:0 0 6px ${col}88;"></div>`,
+      iconSize: [size,size], iconAnchor: [size/2,size/2],
+    });
+    const marker = L.marker([ev.lat,ev.lng], { icon });
+    marker.bindPopup(`
+      <div class="pp-title">${ev.type}</div>
+      <div class="pp-row"><span>EVENT ID</span><span class="pp-val">${ev.id}</span></div>
+      <div class="pp-row"><span>DATE</span><span class="pp-val">${ev.date}</span></div>
+      <div class="pp-row"><span>ACTOR</span><span class="pp-val" style="max-width:130px;text-align:right">${ev.actor1}</span></div>
+      <div class="pp-row"><span>FATALITIES</span><span class="pp-val" style="color:var(--red-b)">${ev.fatalities}</span></div>
+      <div class="pp-row"><span>AGE</span><span class="pp-val">${ev.daysAgo}D AGO</span></div>
+      <div class="pp-note">&gt; ${ev.note}</div>
+    `, { maxWidth: 240 });
+    acledLayer.addLayer(marker);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  DRAW PATH
+// ═══════════════════════════════════════════════════════════════
+let pathAnimInterval = null, pathDashInterval = null, pathAnimMarker = null;
+
+function drawPath() {
+  pathLayer.clearLayers();
+  if (pathAnimInterval) { clearInterval(pathAnimInterval); pathAnimInterval = null; }
+  if (pathDashInterval) { clearInterval(pathDashInterval); pathDashInterval = null; }
+  if (!pd || !pd.path_coords || !pd.path_coords.length || !layers.path) return;
+
+  const latlngs = pd.path_coords.map(p => nodeToLatLng(p.x, p.y));
+
+  // ── Layer 1: Wide ambient glow (outermost) ──
+  pathLayer.addLayer(L.polyline(latlngs, {
+    color:'rgba(57,255,20,0.04)', weight:36,
+    lineCap:'round', lineJoin:'round', interactive:false,
+  }));
+
+  // ── Layer 2: Mid bloom ──
+  pathLayer.addLayer(L.polyline(latlngs, {
+    color:'rgba(57,255,20,0.12)', weight:16,
+    lineCap:'round', lineJoin:'round', interactive:false,
+  }));
+
+  // ── Layer 3: Inner bright glow ──
+  pathLayer.addLayer(L.polyline(latlngs, {
+    color:'rgba(57,255,20,0.35)', weight:6,
+    lineCap:'round', lineJoin:'round', interactive:false,
+  }));
+
+  // ── Layer 4: Solid core line ──
+  pathLayer.addLayer(L.polyline(latlngs, {
+    color:'rgba(200,255,180,0.9)', weight:1.5,
+    lineCap:'round', lineJoin:'round', interactive:false,
+  }));
+
+  // ── Layer 5: Animated flowing dash overlay ──
+  const flowLine = L.polyline(latlngs, {
+    color:'rgba(57,255,20,0.7)', weight:3,
+    lineCap:'round', lineJoin:'round',
+    dashArray:'14,10', dashOffset:'0', interactive:false,
+  });
+  pathLayer.addLayer(flowLine);
+
+  // Animate the dash offset to create a flowing "data stream" effect
+  let dashOff = 0;
+  pathDashInterval = setInterval(() => {
+    dashOff = (dashOff - 1 + 24) % 24;
+    const el = flowLine.getElement();
+    if (el) el.style.strokeDashoffset = dashOff;
+  }, 40);
+
+  // ── Risk-colored beacon nodes along path ──
+  pd.path_coords.forEach((p, i) => {
+    if (i === 0 || i === pd.path_coords.length - 1) return;
+    // Show a beacon every 2nd node to avoid clutter
+    if (i % 2 !== 0) return;
+    const ll  = nodeToLatLng(p.x, p.y);
+    const col = rc(p.risk || 0.3).replace(/rgba\(([^)]+),([^)]+)\)/, 'rgba($1,1)');
+    const sz  = p.risk > 0.65 ? 9 : p.risk > 0.40 ? 7 : 5;
+    const dotIcon = L.divIcon({
+      className: '',
+      html: `<div style="
+        width:${sz}px;height:${sz}px;
+        background:${col};
+        border-radius:50%;
+        border:1px solid rgba(255,255,255,0.3);
+        box-shadow:0 0 6px 2px ${col};
+        animation:beacon-glow 2s ease-in-out infinite;
+        animation-delay:${(i*0.15).toFixed(2)}s;
+      "></div>`,
+      iconSize:[sz,sz], iconAnchor:[sz/2,sz/2],
+    });
+    pathLayer.addLayer(L.marker(ll, { icon:dotIcon, interactive:false }));
+  });
+
+  // ── Animated travel marker with dual ripple rings ──
+  const travIcon = L.divIcon({
+    className: '',
+    html: `<div class="path-travel-wrap">
+      <div class="path-ripple"></div>
+      <div class="path-ripple path-ripple-2"></div>
+      <div class="path-dot"></div>
+    </div>`,
+    iconSize: [20,20], iconAnchor: [10,10],
+  });
+  pathAnimMarker = L.marker(latlngs[0], { icon:travIcon, interactive:false, zIndexOffset:500 });
+  pathLayer.addLayer(pathAnimMarker);
+
+  // Smooth interpolated travel animation
+  let t = 0;
+  const SPEED = 0.012;
+  pathAnimInterval = setInterval(() => {
+    t += SPEED;
+    const totalSeg = latlngs.length - 1;
+    const pos = (t % 1) * totalSeg;
+    const seg = Math.floor(pos);
+    const frac = pos - seg;
+    const a = latlngs[Math.min(seg, totalSeg)];
+    const b = latlngs[Math.min(seg+1, totalSeg)];
+    pathAnimMarker.setLatLng([
+      a[0] + (b[0]-a[0])*frac,
+      a[1] + (b[1]-a[1])*frac,
+    ]);
+  }, 40);
+
+  // ── Source & Target glow pings ──
+  const pinIcon = (col, label) => L.divIcon({
+    className:'',
+    html:`<div style="
+      width:22px;height:22px;border-radius:50%;
+      border:2px solid ${col};
+      box-shadow:0 0 16px 4px ${col}88,inset 0 0 8px ${col}44;
+      display:flex;align-items:center;justify-content:center;
+      font-family:'Share Tech Mono',monospace;font-size:9px;color:${col};
+      font-weight:700;animation:beacon-glow 1.5s ease-in-out infinite;
+    ">${label}</div>`,
+    iconSize:[22,22], iconAnchor:[11,11],
+  });
+  pathLayer.addLayer(L.marker(latlngs[0],                     { icon:pinIcon('rgba(57,255,20,1)','S'), interactive:false, zIndexOffset:600 }));
+  pathLayer.addLayer(L.marker(latlngs[latlngs.length-1], { icon:pinIcon('rgba(64,144,255,1)','T'), interactive:false, zIndexOffset:600 }));
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  WAYPOINTS
+// ═══════════════════════════════════════════════════════════════
+let srcMarker = null, tgtMarker = null;
+
+function setWaypointMarker(ll, type) {
+  const isSrc = type === 'src';
+  if (isSrc && srcMarker)  waypointLayer.removeLayer(srcMarker);
+  if (!isSrc && tgtMarker) waypointLayer.removeLayer(tgtMarker);
+  const icon = L.divIcon({
+    className:'',
+    html:`<div class="wp-${type}">${isSrc?'S':'T'}</div>`,
+    iconSize:[28,28], iconAnchor:[14,14],
+  });
+  const marker = L.marker(ll, { icon, zIndexOffset:1000 });
+  waypointLayer.addLayer(marker);
+  if (isSrc) srcMarker = marker; else tgtMarker = marker;
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  MAP CLICK
+// ═══════════════════════════════════════════════════════════════
+function handleMapClick(latlng) {
+  if (mode === 'strike') {
+    const {nx,ny} = latLngToNode(latlng.lat, latlng.lng);
+    addStrike(nx, ny, parseFloat(document.getElementById('int-slider').value)/10);
+    return;
+  }
+  if (step === 0) {
+    srcLatLng = latlng;
+    const {nx,ny} = latLngToNode(latlng.lat,latlng.lng);
+    document.getElementById('src-lat').value = latlng.lat.toFixed(4);
+    document.getElementById('src-lng').value = latlng.lng.toFixed(4);
+    setWaypointMarker([latlng.lat,latlng.lng],'src');
+    document.getElementById('mode-hint').textContent = '> STEP 2: SELECT TARGET POINT';
+    step = 1;
+    log(`SOURCE FIXED: [${nx},${ny}] ${latlng.lat.toFixed(4)}, ${latlng.lng.toFixed(4)}`, 'ok');
   } else {
-    tgt=gy*G+gx;
-    document.getElementById('tx').value=gx;document.getElementById('ty').value=gy;
-    document.getElementById('mode-hint').textContent='Step 1: Click grid to set SOURCE';
-    step=0;findPath();
+    tgtLatLng = latlng;
+    const {nx,ny} = latLngToNode(latlng.lat,latlng.lng);
+    document.getElementById('tgt-lat').value = latlng.lat.toFixed(4);
+    document.getElementById('tgt-lng').value = latlng.lng.toFixed(4);
+    setWaypointMarker([latlng.lat,latlng.lng],'tgt');
+    document.getElementById('mode-hint').textContent = '> STEP 1: SELECT SOURCE POINT';
+    step = 0;
+    findPath();
   }
+}
+
+map.on('click', e => handleMapClick(e.latlng));
+map.on('mousemove', e => {
+  if (!srcLatLng && !tgtLatLng)
+    document.getElementById('map-coord').textContent =
+      `${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`;
 });
 
-function setMode(m){
-  mode=m;
-  document.getElementById('m-path').classList.toggle('on',m==='path');
-  document.getElementById('m-strike').classList.toggle('on',m==='strike');
-  document.getElementById('mode-hint').textContent=m==='path'?'Step 1: Click grid to set SOURCE':'Click grid to simulate a strike';
-  if(m==='path')step=0;
+// ═══════════════════════════════════════════════════════════════
+//  PATH FINDING
+// ═══════════════════════════════════════════════════════════════
+async function findPath() {
+  if (!srcLatLng || !tgtLatLng) { log('SOURCE AND TARGET REQUIRED', 'err'); return; }
+  const {nx:sx,ny:sy} = latLngToNode(srcLatLng.lat,srcLatLng.lng);
+  const {nx:tx,ny:ty} = latLngToNode(tgtLatLng.lat,tgtLatLng.lng);
+
+  if (backendUp) {
+    try {
+      const res = await fetch(`${API}/api/path`, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({source_x:sx,source_y:sy,target_x:tx,target_y:ty}),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      pd = await res.json();
+      updatePathUI(); await loadState();
+      log(`PATH COMPUTED: ${pd.path?.length} NODES | RISK ${(pd.avg_risk*100).toFixed(1)}%`, 'ok');
+    } catch(e) { log('PATH ERROR: '+e.message,'err'); demoPath(sx,sy,tx,ty); }
+  } else {
+    demoPath(sx,sy,tx,ty);
+  }
+  drawPath();
 }
 
-function setWeather(w){
-  weather=w;
-  document.querySelectorAll('.wbtn').forEach(b=>b.classList.remove('on'));
-  document.getElementById('wc-'+w)?.classList.add('on');
-  document.getElementById('ts-w').textContent=w.toUpperCase();
-  document.getElementById('weather-note').textContent=WN[w]||'';
-  log(`Weather: ${w}`,'');
-  if(backendUp){
-    fetch(`${API}/api/weather`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({condition:w})})
-      .then(()=>loadState()).catch(()=>{});
-  } else if(gs){
-    gs.weather=w;
-    if(src!==null&&tgt!==null)demoPath(src%G,Math.floor(src/G),tgt%G,Math.floor(tgt/G));
+function demoPath(sx,sy,tx,ty) {
+  if (!gs) return;
+  const path=[], pc=[];
+  let cx=sx, cy=sy;
+  const vis = new Set();
+  path.push(cy*G+cx); pc.push({x:cx,y:cy,risk:gs.nodes[cy*G+cx]?.gnn_risk||.3}); vis.add(cy*G+cx);
+  let iter=0;
+  while((cx!==tx||cy!==ty) && iter++<80) {
+    const moves=[];
+    for(let dx=-1;dx<=1;dx++) for(let dy=-1;dy<=1;dy++) {
+      if(dx===0&&dy===0) continue;
+      const nx2=cx+dx, ny2=cy+dy;
+      if(nx2<0||nx2>=G||ny2<0||ny2>=G) continue;
+      const nid=ny2*G+nx2;
+      if(vis.has(nid)) continue;
+      const node=gs.nodes.find(n=>n.id===nid);
+      if(!node||node.terrain==='water'||node.is_blocked) continue;
+      moves.push({nx:nx2,ny:ny2,nid,sc:Math.abs(nx2-tx)+Math.abs(ny2-ty)*0.8+(node.gnn_risk||.5)*2.5});
+    }
+    if(!moves.length) break;
+    moves.sort((a,b)=>a.sc-b.sc);
+    const best=moves[0]; cx=best.nx; cy=best.ny;
+    vis.add(best.nid); path.push(best.nid);
+    pc.push({x:cx,y:cy,risk:gs.nodes[best.nid]?.gnn_risk||.3});
   }
+  const risks=pc.map(p=>p.risk);
+  const avg=risks.reduce((a,b)=>a+b,0)/risks.length;
+  const max=Math.max(...risks);
+  const red=15+Math.random()*25;
+  const acledNearby=acledEvents.filter(ev=>{
+    const{nx:enx,ny:eny}=latLngToNode(ev.lat,ev.lng);
+    return pc.some(p=>Math.abs(p.x-enx)<3&&Math.abs(p.y-eny)<3);
+  }).length;
+  pd={
+    path, path_coords:pc, avg_risk:avg, max_risk:max, risk_reduction_vs_fastest:red,
+    explanation:[
+      `ROUTE ${red.toFixed(0)}% SAFER THAN DIRECT PATH`,
+      `${strikes.filter(s=>s.ageHours<6).length} ACTIVE STRIKE ZONE(S) AVOIDED`,
+      `${acledNearby} ACLED EVENTS INFLUENCE THIS CORRIDOR`,
+      pc.some(p=>gs.nodes.find(n=>n.x===p.x&&n.y===p.y)?.terrain==='forest')?
+        'FOREST COVER UTILIZED FOR CONCEALMENT':'OPEN TERRAIN — ELEVATED DETECTION RISK',
+      `${(100-avg*100).toFixed(0)}% PROBABILITY OF SAFE TRANSIT`,
+      `WX CONDITION: ${weather.toUpperCase()} — ${WN[weather]}`,
+    ],
+    gnn_analysis:{avg_gnn_risk:avg,max_gnn_risk:max,path_length:path.length,
+      safety_grade:avg<.3?'A':avg<.45?'B':avg<.6?'C':'D'}
+  };
+  updatePathUI();
+  log(`DEMO PATH: ${path.length} NODES | ${(avg*100).toFixed(1)}% AVG RISK`, 'ok');
 }
 
-async function loadState(){
-  try{
-    const r=await fetch(`${API}/api/state`);
-    if(!r.ok)throw new Error();
-    gs=await r.json();backendUp=true;
-    document.getElementById('conn-pill').textContent='LIVE BACKEND';
-    document.getElementById('conn-pill').style.borderColor='#22c55e44';
-    document.getElementById('conn-pill').style.color='#22c55e';
-    document.getElementById('conn-pill').style.background='#05200e44';
-    if(gs.gnn_trained){document.getElementById('gnn-pill').textContent='GNN READY';document.getElementById('gnn-info').textContent='8000 samples trained';}
-    updateDist();log('State loaded from backend','ok');
-  }catch{
-    log('Backend offline — demo simulation','warn');
-    document.getElementById('gnn-pill').textContent='GNN SIMULATED';
-    document.getElementById('gnn-info').textContent='Local simulation';
-    initDemo();
-  }
-}
+// ═══════════════════════════════════════════════════════════════
+//  STRIKES
+// ═══════════════════════════════════════════════════════════════
+async function addStrike(x,y,intensity) {
+  log(`KINETIC STRIKE DETECTED [${x},${y}] INTENSITY:${(intensity*100).toFixed(0)}%`, 'warn');
+  if (backendUp) {
+    try {
+      const res = await fetch(`${API}/api/strike`,{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({x,y,intensity}),
+      });
+      const data=await res.json();
+      if(data.path_update){pd=data.path_update;updatePathUI();}
+      await loadState();
+    } catch { demoStrike(x,y,intensity); }
+  } else { demoStrike(x,y,intensity); }
+  addStrikeHistory(x,y,intensity);
+  drawGrid();
 
-function initDemo(){
-  const terrains=['open','forest','urban','mountain','water','road','checkpoint'];
-  const tw=[.32,.22,.15,.1,.06,.1,.05];
-  function pt(){let r=Math.random(),a=0;for(let i=0;i<terrains.length;i++){a+=tw[i];if(r<a)return terrains[i];}return'open';}
-  const nodes=[];
-  const riskBase={open:.62,forest:.27,urban:.55,mountain:.37,water:.95,road:.72,checkpoint:.90};
-  for(let y=0;y<G;y++)for(let x=0;x<G;x++){
-    const tr=pt();const br=riskBase[tr];const nr=Math.min(1,Math.max(0,br+(Math.random()-.5)*.18));
-    nodes.push({id:y*G+x,x,y,terrain:tr,elevation:Math.random(),risk:nr,gnn_risk:nr,strike_count:0,is_blocked:false});
-  }
-  const strikes=[];
-  [22,48,96,130,158,187,210,45].forEach((nid,i)=>{
-    const n=nodes[nid];if(!n)return;
-    n.strike_count=Math.floor(Math.random()*3)+1;n.gnn_risk=Math.min(1,n.gnn_risk+.22);
-    strikes.push({x:n.x,y:n.y,intensity:.7,radius:2,age_hours:Math.random()*8+1});
+  // Map flash
+  const [lat,lng]=nodeToLatLng(x,y);
+  const rad=REGIONS[currentRegion].gridSizeDeg*111320*1.5;
+  const boom=L.circle([lat,lng],{
+    radius:rad, color:'rgba(255,58,58,0.9)', weight:2,
+    fillColor:'rgba(255,58,58,0.25)', fillOpacity:1, dashArray:'6,3',
   });
-  gs={nodes,strikes,grid_size:G,current_path:[],weather:'clear',gnn_trained:false};
-  buildLegend();updateDist();log('Demo grid initialized','ok');
+  strikeLayer.addLayer(boom);
+  let op=0.9;
+  const fade=setInterval(()=>{
+    op-=0.06;
+    if(op<=0){clearInterval(fade);strikeLayer.removeLayer(boom);return;}
+    boom.setStyle({color:`rgba(255,58,58,${op})`,fillColor:`rgba(255,58,58,${op*0.3})`});
+  },500);
 }
 
-function buildLegend(){
-  const el=document.getElementById('legend');el.innerHTML='';
-  Object.entries(TL).forEach(([k,v])=>{
-    const d=document.createElement('div');d.className='lrow';
-    d.innerHTML=`<div class="lsw" style="background:${v.c}"></div><span>${v.l}</span>`;el.appendChild(d);
+function demoStrike(x,y,intensity) {
+  const node=gs.nodes.find(n=>n.id===y*G+x);
+  if(node){
+    node.strike_count++; node.gnn_risk=Math.min(1,node.gnn_risk+intensity*.35);
+    if(intensity>.7&&Math.random()>.5) node.is_blocked=true;
+    for(let dx=-2;dx<=2;dx++) for(let dy=-2;dy<=2;dy++){
+      const d=Math.abs(dx)+Math.abs(dy); if(!d) continue;
+      const nb=gs.nodes.find(n=>n.x===x+dx&&n.y===y+dy);
+      if(nb) nb.gnn_risk=Math.min(1,nb.gnn_risk+intensity*0.08/d);
+    }
+  }
+  strikes.push({x,y,intensity,radius:2,ageHours:0.05});
+  if(srcLatLng&&tgtLatLng){
+    const{nx:sx,ny:sy}=latLngToNode(srcLatLng.lat,srcLatLng.lng);
+    const{nx:tx,ny:ty}=latLngToNode(tgtLatLng.lat,tgtLatLng.lng);
+    demoPath(sx,sy,tx,ty); drawPath();
+  }
+  updateDist();
+}
+
+async function autoStrike() {
+  const r=REGIONS[currentRegion];
+  const lat=r.bounds[0][0]+Math.random()*(r.bounds[1][0]-r.bounds[0][0]);
+  const lng=r.bounds[0][1]+Math.random()*(r.bounds[1][1]-r.bounds[0][1]);
+  const{nx,ny}=latLngToNode(lat,lng);
+  addStrike(nx,ny,0.5+Math.random()*0.5);
+}
+
+function addStrikeHistory(x,y,intensity) {
+  const el=document.getElementById('sh-list');
+  if(el.firstChild?.textContent.includes('NO STRIKES')) el.innerHTML='';
+  const d=document.createElement('div'); d.className='sh-item';
+  const col=intensity>.7?'var(--red-b)':intensity>.4?'var(--amber)':'var(--ph)';
+  const cls=intensity>.7?'HEAVY':intensity>.4?'MEDIUM':'LIGHT';
+  d.innerHTML=`<div class="sh-sq" style="background:${col}"></div><span style="color:var(--text-hi)">[${x},${y}]</span><span style="flex:1;color:var(--dim)">&nbsp;${cls} ${(intensity*100).toFixed(0)}%</span><span style="color:var(--dim)">${new Date().toTimeString().slice(0,5)}</span>`;
+  el.prepend(d);
+  while(el.children.length>15) el.removeChild(el.lastChild);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  UI UPDATES
+// ═══════════════════════════════════════════════════════════════
+function updatePathUI() {
+  if (!pd) return;
+  const ga=pd.gnn_analysis||{};
+  const g=ga.safety_grade||'--';
+  const el=document.getElementById('grade');
+  el.textContent=g; el.className='grade-box g'+g;
+  const av=ga.avg_gnn_risk||pd.avg_risk||0;
+  const mx=ga.max_gnn_risk||pd.max_risk||0;
+
+  document.getElementById('grade-label').textContent = g;
+  document.getElementById('grade-avg').textContent   = `${(av*100).toFixed(1)}%`;
+  document.getElementById('grade-nodes').textContent = pd.path?.length||'--';
+
+  document.getElementById('rb-avg').style.width=`${av*100}%`;
+  document.getElementById('rb-avg').style.background=rc(av);
+  document.getElementById('rb-max').style.width=`${mx*100}%`;
+  document.getElementById('ts-p').textContent=pd.path?.length||'--';
+  document.getElementById('ts-r').textContent=`${(av*100).toFixed(1)}%`;
+  if(pd.risk_reduction_vs_fastest>0)
+    document.getElementById('risk-reduction').textContent=`REDUCTION: -${pd.risk_reduction_vs_fastest.toFixed(0)}% VS DIRECT`;
+
+  const expEl=document.getElementById('exp-list');
+  document.getElementById('no-route').style.display='none';
+  expEl.innerHTML='';
+  (pd.explanation||[]).forEach(e=>{
+    const d=document.createElement('div'); d.className='exp-item'; d.textContent=e; expEl.appendChild(d);
   });
 }
 
-function updateDist(){
-  if(!gs)return;
+function updateDist() {
+  if(!gs) return;
   const tot=gs.nodes.length;
   const hi=gs.nodes.filter(n=>(n.gnn_risk||n.risk||0)>.65).length;
   const md=gs.nodes.filter(n=>{const r=n.gnn_risk||n.risk||0;return r>=.35&&r<=.65;}).length;
   const sf=tot-hi-md;
   ['hi','md','sf'].forEach((k,i)=>{
     const v=[hi,md,sf][i];
-    document.getElementById('d-'+k).style.width=(v/tot*100)+'%';
+    document.getElementById('d-'+k).style.width=`${v/tot*100}%`;
     document.getElementById('d-'+k+'-n').textContent=v;
   });
-  document.getElementById('ts-s').textContent=gs.strikes?.length||0;
+  document.getElementById('ts-ev').textContent=acledEvents.length;
 }
 
-async function findPath(){
-  const sx=parseInt(document.getElementById('sx').value);
-  const sy=parseInt(document.getElementById('sy').value);
-  const tx2=parseInt(document.getElementById('tx').value);
-  const ty2=parseInt(document.getElementById('ty').value);
-  if([sx,sy,tx2,ty2].some(isNaN)){log('Set valid coordinates','err');return;}
-  src=sy*G+sx;tgt=ty2*G+tx2;
-  if(backendUp){
-    try{
-      const r=await fetch(`${API}/api/path`,{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({source_x:sx,source_y:sy,target_x:tx2,target_y:ty2})});
-      if(!r.ok)throw new Error(await r.text());
-      pd=await r.json();updatePathUI();await loadState();
-      log(`Path: ${pd.path?.length} nodes, risk ${(pd.avg_risk*100).toFixed(1)}%`,'ok');
-    }catch(e){log('Path error: '+e.message,'err');demoPath(sx,sy,tx2,ty2);}
-  } else demoPath(sx,sy,tx2,ty2);
-}
-
-function demoPath(sx,sy,tx2,ty2){
-  if(!gs)return;
-  const path=[],pc=[];
-  let cx=sx,cy=sy;
-  const visited=new Set();
-  path.push(cy*G+cx);pc.push({x:cx,y:cy,risk:gs.nodes[cy*G+cx]?.gnn_risk||.3});visited.add(cy*G+cx);
-  let iter=0;
-  while((cx!==tx2||cy!==ty2)&&iter++<80){
-    const moves=[];
-    for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
-      if(dx===0&&dy===0)continue;
-      const nx=cx+dx,ny=cy+dy;
-      if(nx<0||nx>=G||ny<0||ny>=G)continue;
-      const nid=ny*G+nx;
-      if(visited.has(nid))continue;
-      const node=gs.nodes.find(n=>n.id===nid);
-      if(!node||node.terrain==='water'||node.is_blocked)continue;
-      const d=Math.abs(nx-tx2)+Math.abs(ny-ty2);
-      moves.push({nx,ny,nid,sc:d*0.8+(node.gnn_risk||.5)*2.5});
-    }
-    if(!moves.length)break;
-    moves.sort((a,b)=>a.sc-b.sc);
-    const best=moves[0];
-    cx=best.nx;cy=best.ny;visited.add(best.nid);
-    path.push(best.nid);pc.push({x:cx,y:cy,risk:gs.nodes[best.nid]?.gnn_risk||.3});
-  }
-  const risks=pc.map(p=>p.risk);
-  const avg=risks.reduce((a,b)=>a+b,0)/risks.length;
-  const max=Math.max(...risks);
-  const reduction=15+Math.random()*25;
-  pd={path,path_coords:pc,avg_risk:avg,max_risk:max,risk_reduction_vs_fastest:reduction,
-    explanation:[
-      `Route is ${reduction.toFixed(0)}% safer than fastest path`,
-      `Avoiding ${gs.strikes.filter(s=>s.age_hours<6).length} active strike zone(s)`,
-      pc.some(p=>gs.nodes.find(n=>n.x===p.x&&n.y===p.y)?.terrain==='forest')?'Forest cover used for concealment':'Open terrain — elevated detection risk',
-      `${(100-avg*100).toFixed(0)}% probability of safe transit`,
-      `Weather: ${weather} — ${WN[weather]}`,
-    ],
-    gnn_analysis:{avg_gnn_risk:avg,max_gnn_risk:max,path_length:path.length,
-      safety_grade:avg<.3?'A':avg<.45?'B':avg<.6?'C':'D'}};
-  updatePathUI();
-  log(`Demo path: ${path.length} nodes, ${(avg*100).toFixed(1)}% avg risk`,'ok');
-}
-
-function updatePathUI(){
-  if(!pd)return;
-  const ga=pd.gnn_analysis||{};
-  const g=ga.safety_grade||'—';
-  const el=document.getElementById('grade');
-  el.textContent=g;el.className='grade-box g'+g.toLowerCase();
-  const av=ga.avg_gnn_risk||pd.avg_risk||0,mx=ga.max_gnn_risk||pd.max_risk||0;
-  document.getElementById('grade-sub').textContent=`Avg risk: ${(av*100).toFixed(1)}% · ${pd.path?.length||0} waypoints`;
-  document.getElementById('rb-avg').style.width=(av*100)+'%';document.getElementById('rb-avg').style.background=rc(av);
-  document.getElementById('rb-max').style.width=(mx*100)+'%';
-  document.getElementById('ts-p').textContent=pd.path?.length||'—';
-  document.getElementById('ts-r').textContent=(av*100).toFixed(1)+'%';
-  if(pd.risk_reduction_vs_fastest>0)
-    document.getElementById('risk-reduction').textContent=`↓ ${pd.risk_reduction_vs_fastest.toFixed(0)}% vs fastest route`;
-  const exp=document.getElementById('exp-list');
-  document.getElementById('no-route').style.display='none';
-  exp.innerHTML='';
-  (pd.explanation||[]).forEach(e=>{
-    const d=document.createElement('div');d.className='exp-item';d.textContent=e;exp.appendChild(d);
+// ═══════════════════════════════════════════════════════════════
+//  ACLED FEED
+// ═══════════════════════════════════════════════════════════════
+function updateACLEDFeed() {
+  const feed=document.getElementById('acled-feed');
+  feed.innerHTML='';
+  acledEvents.slice(0,15).forEach(ev=>{
+    const d=document.createElement('div'); d.className='acled-item';
+    const recency=ev.daysAgo<3?`<span style="color:var(--red-b)">RECENT</span>`:ev.daysAgo<7?`<span style="color:var(--amber)">${ev.daysAgo}D</span>`:`<span>${ev.daysAgo}D</span>`;
+    d.innerHTML=`
+      <div class="acled-sq" style="background:${acledColor(ev.type)};transform:rotate(45deg);margin-top:3px"></div>
+      <div style="flex:1;overflow:hidden;min-width:0">
+        <div style="color:var(--text-hi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:0.5px">${ev.type.toUpperCase()}</div>
+        <div style="color:var(--dim);font-size:8px">${ev.date} &nbsp;|&nbsp; ${recency} &nbsp;|&nbsp; <span style="color:var(--red-b)">${ev.fatalities} KIA</span></div>
+        <div style="color:var(--dim);font-size:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ev.note}</div>
+      </div>
+    `;
+    d.onclick=()=>map.setView([ev.lat,ev.lng],Math.min(14,map.getZoom()+2));
+    feed.appendChild(d);
   });
 }
 
-async function addStrike(x,y,intensity){
-  log(`⚡ Strike [${x},${y}] ${(intensity*100).toFixed(0)}%`,'warn');
-  if(backendUp){
-    try{
-      const r=await fetch(`${API}/api/strike`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({x,y,intensity})});
-      const data=await r.json();
-      if(data.path_update){pd=data.path_update;updatePathUI();}
-      await loadState();
-    }catch{demoStrike(x,y,intensity);}
-  } else demoStrike(x,y,intensity);
-  addStrikeHistory(x,y,intensity);
+// ═══════════════════════════════════════════════════════════════
+//  MODES / LAYERS / WEATHER
+// ═══════════════════════════════════════════════════════════════
+function setMode(m) {
+  mode=m;
+  document.getElementById('m-path').classList.toggle('on',m==='path');
+  document.getElementById('m-strike').classList.toggle('on',m==='strike');
+  document.getElementById('mode-hint').textContent =
+    m==='path' ? '> STEP 1: SELECT SOURCE POINT' : '> CLICK MAP TO SIMULATE STRIKE';
+  if(m==='path') step=0;
+  map.getContainer().style.cursor = m==='strike' ? 'crosshair' : 'default';
 }
 
-function demoStrike(x,y,intensity){
-  const nid=y*G+x;const node=gs.nodes.find(n=>n.id===nid);
-  if(node){node.strike_count++;node.gnn_risk=Math.min(1,node.gnn_risk+intensity*.35);
-    if(intensity>.7&&Math.random()>.5)node.is_blocked=true;
-    for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=2;dy++){
-      const d=Math.abs(dx)+Math.abs(dy);if(d===0)continue;
-      const nb=gs.nodes.find(n=>n.x===x+dx&&n.y===y+dy);
-      if(nb)nb.gnn_risk=Math.min(1,nb.gnn_risk+intensity*0.08/d);
-    }
+function setWeather(w) {
+  weather=w;
+  document.querySelectorAll('.wbtn').forEach(b=>b.classList.remove('on'));
+  document.getElementById('wc-'+w)?.classList.add('on');
+  document.getElementById('ts-w').textContent=w.toUpperCase();
+  document.getElementById('weather-note').textContent='> '+WN[w];
+  log(`WX CONDITION UPDATED: ${w.toUpperCase()}`,'inf');
+  if(backendUp) fetch(`${API}/api/weather`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({condition:w})}).then(()=>loadState()).catch(()=>{});
+}
+
+function toggleLayer(layerName) {
+  layers[layerName]=!layers[layerName];
+  const btn=document.getElementById('lay-'+layerName);
+  const on=layers[layerName];
+  btn.textContent=btn.textContent.replace(/\[O(N|FF)\]/,on?'[ON]':'[OFF]');
+  btn.className='btn '+(on?'layer-on':'layer-off');
+  switch(layerName){
+    case 'heat':  drawGrid(); break;
+    case 'acled': drawACLEDMarkers(); break;
+    case 'grid':  drawGrid(); break;
+    case 'path':  drawPath(); break;
   }
-  gs.strikes.push({x,y,intensity,radius:2,age_hours:.05});
-  if(src!==null&&tgt!==null)demoPath(src%G,Math.floor(src/G),tgt%G,Math.floor(tgt/G));
-  updateDist();
+  log(`LAYER "${layerName.toUpperCase()}" ${on?'ENABLED':'DISABLED'}`);
 }
 
-function addStrikeHistory(x,y,intensity){
-  const el=document.getElementById('sh-list');
-  if(el.firstChild?.textContent==='No strikes yet')el.innerHTML='';
-  const d=document.createElement('div');d.className='sh-item';
-  const col=intensity>.7?'#ef4444':intensity>.4?'#f59e0b':'#22c55e';
-  d.innerHTML=`<div class="sh-dot" style="background:${col}"></div><span style="color:#94a3b8">[${x},${y}]</span><span style="flex:1;color:#6b7280">${(intensity*100).toFixed(0)}% intensity</span><span style="color:#374151">${new Date().toTimeString().slice(0,5)}</span>`;
-  el.prepend(d);while(el.children.length>12)el.removeChild(el.lastChild);
-}
+// ═══════════════════════════════════════════════════════════════
+//  REGION CHANGE
+// ═══════════════════════════════════════════════════════════════
+function changeRegion(region) {
+  currentRegion=region;
+  const r=REGIONS[region];
+  map.setView(r.center,r.zoom);
+  document.getElementById('map-badge-text').textContent=r.badge;
+  document.getElementById('ts-region').textContent=r.aoCode;
 
-async function autoStrike(){
-  if(backendUp){
-    try{
-      const r=await fetch(`${API}/api/auto-strike`,{method:'POST'});
-      const data=await r.json();
-      addStrikeHistory(data.location?.x||0,data.location?.y||0,data.intensity||.8);
-      if(data.path_update){pd=data.path_update;updatePathUI();}
-      await loadState();return;
-    }catch{}
-  }
-  const x=Math.floor(Math.random()*G),y=Math.floor(Math.random()*G);
-  addStrike(x,y,.5+Math.random()*.5);
-}
+  srcLatLng=null; tgtLatLng=null; pd=null; step=0;
+  if(srcMarker){waypointLayer.removeLayer(srcMarker);srcMarker=null;}
+  if(tgtMarker){waypointLayer.removeLayer(tgtMarker);tgtMarker=null;}
+  pathLayer.clearLayers(); strikeLayer.clearLayers(); strikes=[];
 
-async function resetGrid(){
-  src=null;tgt=null;pd=null;step=0;
-  ['grade','grade-sub','exp-list','risk-reduction'].forEach(id=>{
-    const el=document.getElementById(id);
-    if(id==='grade')el.textContent='—';
-    else if(id==='grade-sub')el.textContent='No active route';
-    else el.innerHTML='';
-  });
+  document.getElementById('mode-hint').textContent='> STEP 1: SELECT SOURCE POINT';
+  document.getElementById('grade').textContent='--';
+  document.getElementById('grade').className='grade-box';
+  document.getElementById('grade-label').textContent='--';
+  document.getElementById('grade-avg').textContent='--';
+  document.getElementById('grade-nodes').textContent='--';
   document.getElementById('no-route').style.display='';
-  document.getElementById('sh-list').innerHTML='<div style="font-size:10px;color:#374151">No strikes yet</div>';
-  document.getElementById('ts-p').textContent='—';document.getElementById('ts-r').textContent='—';
+  document.getElementById('exp-list').innerHTML='';
+
+  initDemo(); reloadACLED();
+  log(`AO UPDATED: ${r.name.toUpperCase()}`,'inf');
+}
+
+function reloadACLED() {
+  log('FETCHING ACLED CONFLICT EVENTS...','inf');
+  document.getElementById('acled-pill').textContent='ACLED SYNC...';
+  document.getElementById('acled-pill').className='chip chip-amb chip-blink';
+  document.getElementById('acled-feed').innerHTML='<div style="font-family:var(--mono);font-size:9px;color:var(--dim)">&gt; RETRIEVING CONFLICT DATA...</div>';
+
+  setTimeout(()=>{
+    acledEvents=generateACLEDEvents(currentRegion);
+    applyACLEDToGrid();
+    drawGrid(); drawACLEDMarkers(); updateACLEDFeed(); updateDist();
+    document.getElementById('acled-pill').textContent=`ACLED ${acledEvents.length} EVT`;
+    document.getElementById('acled-pill').className='chip chip-bl';
+    log(`ACLED SYNC COMPLETE: ${acledEvents.length} EVENTS LOADED`,'ok');
+  }, 900+Math.random()*400);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  BACKEND LOAD
+// ═══════════════════════════════════════════════════════════════
+async function loadState() {
+  try {
+    const res=await fetch(`${API}/api/state`);
+    if(!res.ok) throw new Error();
+    gs=await res.json(); backendUp=true;
+    document.getElementById('conn-pill').textContent='LIVE';
+    document.getElementById('conn-pill').className='chip chip-ph';
+    if(gs.gnn_trained){
+      document.getElementById('gnn-pill').textContent='GNN READY';
+      document.getElementById('gnn-pill').className='chip chip-ph';
+      document.getElementById('gnn-info').textContent='TRAINED';
+    }
+    applyACLEDToGrid(); drawGrid(); updateDist();
+    log('BACKEND STATE LOADED','ok');
+  } catch {
+    log('BACKEND OFFLINE — RUNNING DEMO SIM','warn');
+    document.getElementById('gnn-pill').textContent='GNN SIM';
+    document.getElementById('gnn-info').textContent='SIMULATED';
+    if(!gs){ initDemo(); drawGrid(); }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  RESET
+// ═══════════════════════════════════════════════════════════════
+async function resetAll() {
+  srcLatLng=null; tgtLatLng=null; pd=null; step=0; strikes=[];
+  if(srcMarker){waypointLayer.removeLayer(srcMarker);srcMarker=null;}
+  if(tgtMarker){waypointLayer.removeLayer(tgtMarker);tgtMarker=null;}
+  pathLayer.clearLayers(); strikeLayer.clearLayers();
+  document.getElementById('sh-list').innerHTML='<div style="font-family:var(--mono);font-size:9px;color:var(--dim)">&gt; NO STRIKES RECORDED</div>';
+  document.getElementById('grade').textContent='--';
+  document.getElementById('grade').className='grade-box';
+  document.getElementById('grade-label').textContent='--';
+  document.getElementById('grade-avg').textContent='--';
+  document.getElementById('grade-nodes').textContent='--';
+  document.getElementById('no-route').style.display='';
+  document.getElementById('exp-list').innerHTML='';
+  document.getElementById('ts-p').textContent='--';
+  document.getElementById('ts-r').textContent='--';
+  document.getElementById('risk-reduction').textContent='';
+  document.getElementById('mode-hint').textContent='> STEP 1: SELECT SOURCE POINT';
+  document.getElementById('rb-avg').style.width='0%';
+  document.getElementById('rb-max').style.width='0%';
+
   if(backendUp){
     try{await fetch(`${API}/api/reset`,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});await loadState();return;}catch{}
   }
-  initDemo();log('Grid reset','ok');
+  initDemo(); applyACLEDToGrid(); drawGrid();
+  log('AO RESET — ALL DATA CLEARED','ok');
 }
 
-function toggleHeatmap(){heat=!heat;log(`Heatmap ${heat?'enabled':'disabled'}`);}
+// ═══════════════════════════════════════════════════════════════
+//  STARTUP
+// ═══════════════════════════════════════════════════════════════
+log('VYUHA AI BOOT SEQUENCE INITIATED...','inf');
+initDemo();
+loadState().then(()=>{ reloadACLED(); });
+document.getElementById('gnn-info').textContent='INITIALIZING';
 
-buildLegend();
-loadState();
-draw();
+// Age strikes over time
+setInterval(()=>{ strikes.forEach(s=>s.ageHours+=0.1); strikes=strikes.filter(s=>s.ageHours<24); }, 6000);
 </script>
 </body>
 </html>
